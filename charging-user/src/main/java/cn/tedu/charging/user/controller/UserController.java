@@ -1,0 +1,39 @@
+package cn.tedu.charging.user.controller;
+
+import cn.tedu.charging.user.pojo.vo.UserDetailVO;
+import cn.tedu.charging.user.service.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 用户模块的控制器类
+ *
+ * 在这个类里 定义接口
+ * 接口的定义的几个元素
+ * 1 调用方式 GET @GetMapping POST PUT DELETE OPTIONS http协议规定的调用方式
+ * 2 地址 /user/detail
+ * 3 入参 Integer id
+ * 4 出参 返回值 String
+ *
+ * @RestController 注解 表示  这个类是一个控制器类
+ */
+@RestController
+public class UserController {
+
+    @Autowired
+    private UserService userService;
+
+    /**
+     * 用户详情
+     * 通过 用户id 获取用户信息 比如 昵称 性别 ...
+     * @PathVariable 注解获取路径参数 /user/detail/{id}  user/detail/123  id  123
+     */
+    @GetMapping("/user/detail/{id}")
+    public UserDetailVO detail(@PathVariable("id") Integer id) {
+        UserDetailVO userDetailVO = userService.detail(id);
+        return userDetailVO;
+    }
+
+}
