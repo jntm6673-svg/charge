@@ -1,14 +1,14 @@
 package cn.tedu.charging.user.controller;
 
+import cn.tedu.charging.user.common.JsonResult;
+import cn.tedu.charging.user.pojo.param.LoginParam;
 import cn.tedu.charging.user.pojo.vo.UserDetailVO;
 import cn.tedu.charging.user.service.UserService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * 用户模块的控制器类
@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
  * @RestController 注解 表示  这个类是一个控制器类
  */
 @Slf4j
+@RequestMapping("/user")
 @RestController
 @Api(tags = "用户模块")
 public class UserController {
@@ -36,12 +37,28 @@ public class UserController {
      * @PathVariable 注解获取路径参数 /user/detail/{id}  user/detail/123  id  123
      */
     @ApiOperation("用户详情")
-    @GetMapping("/user/detail/{id}")
-    public UserDetailVO detail(@PathVariable("id") Integer id) {
+    @GetMapping("/detail/{id}")
+    public JsonResult detail(@PathVariable("id") Integer id) {
         log.debug("控制层-Controller 用户详情,入参:{}",id);
         UserDetailVO userDetailVO = userService.detail(id);
-        log.debug("控制层-Controller 用户详情 用户详情,入参:{},出参:{}",id,userDetailVO);
-        return userDetailVO;
+        JsonResult jsonResult = JsonResult.ok(userDetailVO);
+        log.debug("控制层-Controller 用户详情 用户详情,入参:{},出参:{}",id,jsonResult);
+        return jsonResult;
+    }
+
+    /**
+     * 登录接口
+     * 通过 用户名 和 密码 登录 获取用户的id
+     * @RequestBody 请求体
+     */
+    @ApiOperation("登录接口")
+    @PostMapping("/login")
+    public JsonResult login(@RequestBody LoginParam loginParam) {
+        log.debug("控制层-Controller 登录,入参:{}",loginParam);
+        Integer userId = userService.login(loginParam);
+        JsonResult jsonResult = JsonResult.ok(userId);
+        log.debug("控制层-Controller 登录 ,入参:{},出参:{}",loginParam,jsonResult);
+        return jsonResult;
     }
 
 }

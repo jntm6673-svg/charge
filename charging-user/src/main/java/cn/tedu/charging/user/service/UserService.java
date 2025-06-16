@@ -1,5 +1,6 @@
 package cn.tedu.charging.user.service;
 
+import cn.tedu.charging.user.pojo.param.LoginParam;
 import cn.tedu.charging.user.pojo.vo.UserDetailVO;
 
 /**
@@ -13,4 +14,6 @@ public interface UserService {
      * @return
      */
     UserDetailVO detail(Integer id);
+
+    Integer login(LoginParam loginParam);
 }
