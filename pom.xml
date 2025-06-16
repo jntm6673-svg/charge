@@ -27,6 +27,8 @@
         <maven.compiler.target>8</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <knife4j-version>4.5.0</knife4j-version>
+        <mysql-version>8.0.29</mysql-version>
+        <mybatis-plus-version>3.5.2</mybatis-plus-version>
     </properties>
 
     <!--依赖管理 依赖传递 强制 让所有的子项目依赖-->
@@ -53,6 +55,18 @@
                 <groupId>com.github.xiaoymin</groupId>
                 <artifactId>knife4j-openapi2-spring-boot-starter</artifactId>
                 <version>${knife4j-version}</version>
+            </dependency>
+            <!---mysql的驱动-->
+            <dependency>
+                <groupId>mysql</groupId>
+                <artifactId>mysql-connector-java</artifactId>
+                <version>${mysql-version}</version>
+            </dependency>
+            <!---mybatis 的增强-->
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-boot-starter</artifactId>
+                <version>${mybatis-plus-version}</version>
             </dependency>
         </dependencies>
 

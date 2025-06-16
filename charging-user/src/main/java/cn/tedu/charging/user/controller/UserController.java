@@ -38,7 +38,7 @@ public class UserController {
      */
     @ApiOperation("用户详情")
     @GetMapping("/detail/{id}")
-    public JsonResult detail(@PathVariable("id") Integer id) {
+    public JsonResult<UserDetailVO> detail(@PathVariable("id") Integer id) {
         log.debug("控制层-Controller 用户详情,入参:{}",id);
         UserDetailVO userDetailVO = userService.detail(id);
         JsonResult jsonResult = JsonResult.ok(userDetailVO);
@@ -53,7 +53,7 @@ public class UserController {
      */
     @ApiOperation("登录接口")
     @PostMapping("/login")
-    public JsonResult login(@RequestBody LoginParam loginParam) {
+    public JsonResult<Integer> login(@RequestBody LoginParam loginParam) {
         log.debug("控制层-Controller 登录,入参:{}",loginParam);
         Integer userId = userService.login(loginParam);
         JsonResult jsonResult = JsonResult.ok(userId);

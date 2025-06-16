@@ -1,9 +1,13 @@
 package cn.tedu.charging.user.service.impl;
 
+import cn.tedu.charging.user.dao.mapper.UserMapper;
 import cn.tedu.charging.user.pojo.param.LoginParam;
+import cn.tedu.charging.user.pojo.po.UserPO;
 import cn.tedu.charging.user.pojo.vo.UserDetailVO;
 import cn.tedu.charging.user.service.UserService;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -14,12 +18,21 @@ import org.springframework.stereotype.Service;
 @Service
 public class UserServiceImpl implements UserService {
 
+
+    @Autowired
+    private UserMapper userMapper;
+
     @Override
     public UserDetailVO detail(Integer id) {
-        log.info("业务层-Service 用户详情,入参:{}",id);
+        log.debug("业务层-Service 用户详情,入参:{}",id);
+        //根据 ID 去数据库查询用户详情
+        UserPO userPO = userMapper.selectById(id);
         UserDetailVO userDetailVO = new UserDetailVO();
-        userDetailVO.setId(id);
-        userDetailVO.setNickName("Tom");
+        //如果查询结果不为空，将查询结果封装到 UserDetailVO 对象中
+        if (userPO != null){
+            userDetailVO.setId(userPO.getId());
+            userDetailVO.setNickName(userPO.getNickName());
+        }
         log.debug("业务层-Service 用户详情,入参:{},出参:{}",id,userDetailVO);
         return userDetailVO;
     }
