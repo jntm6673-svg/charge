@@ -1,4 +1,4 @@
-package cn.tedu.charging.user.common;
+package cn.tedu.charging.common.pojo;
 
 import lombok.Data;
 import lombok.experimental.FieldDefaults;

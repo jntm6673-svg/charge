@@ -1,5 +1,6 @@
 package cn.tedu.charging.user.controller;
 
+import cn.tedu.charging.common.pojo.JsonResult;
 import cn.tedu.charging.user.common.JsonResult;
 import cn.tedu.charging.user.pojo.param.LoginParam;
 import cn.tedu.charging.user.pojo.vo.UserDetailVO;
@@ -42,7 +43,7 @@ public class UserController {
         log.debug("控制层-Controller 用户详情,入参:{}",id);
         UserDetailVO userDetailVO = userService.detail(id);
         JsonResult jsonResult = JsonResult.ok(userDetailVO);
-        log.debug("控制层-Controller 用户详情 用户详情,入参:{},出参:{}",id,jsonResult);
+        log.debug("控制层-Controller 用户详情,入参:{},出参:{}",id,jsonResult);
         return jsonResult;
     }
 
@@ -57,7 +58,7 @@ public class UserController {
         log.debug("控制层-Controller 登录,入参:{}",loginParam);
         Integer userId = userService.login(loginParam);
         JsonResult jsonResult = JsonResult.ok(userId);
-        log.debug("控制层-Controller 登录 ,入参:{},出参:{}",loginParam,jsonResult);
+        log.debug("控制层-Controller 登录,入参:{},出参:{}",loginParam,jsonResult);
         return jsonResult;
     }
 

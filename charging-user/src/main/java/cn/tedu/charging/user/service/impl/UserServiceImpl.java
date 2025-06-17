@@ -39,7 +39,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public Integer login(LoginParam loginParam) {
-        log.info("业务层-Service 登录接口,入参:{}",loginParam);
+        log.debug("业务层-Service 登录接口,入参:{}",loginParam);
         Integer userId =  666;
         log.debug("业务层-Service 登录接口,入参:{},出参:{}",loginParam,666);
         return userId;
