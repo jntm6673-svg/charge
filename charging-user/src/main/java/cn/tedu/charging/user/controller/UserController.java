@@ -1,7 +1,6 @@
 package cn.tedu.charging.user.controller;
 
 import cn.tedu.charging.common.pojo.JsonResult;
-import cn.tedu.charging.user.common.JsonResult;
 import cn.tedu.charging.user.pojo.param.LoginParam;
 import cn.tedu.charging.user.pojo.vo.UserDetailVO;
 import cn.tedu.charging.user.service.UserService;
