@@ -1,6 +1,5 @@
-package cn.tedu.charging.user.pojo.vo;
+package cn.tedu.charging.common.pojo.vo;
 
-import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 import lombok.experimental.FieldDefaults;
 
@@ -20,13 +19,11 @@ public class UserDetailVO {
     /**
      * 用户id
      */
-    @ApiModelProperty(value = "用户id")
     Integer id;
 
     /**
      * 昵称
      */
-    @ApiModelProperty(value = "昵称")
     String nickName;
 
   /*  *//**

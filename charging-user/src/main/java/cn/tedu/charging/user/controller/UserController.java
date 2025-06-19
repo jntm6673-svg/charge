@@ -2,7 +2,7 @@ package cn.tedu.charging.user.controller;
 
 import cn.tedu.charging.common.pojo.JsonResult;
 import cn.tedu.charging.user.pojo.param.LoginParam;
-import cn.tedu.charging.user.pojo.vo.UserDetailVO;
+import cn.tedu.charging.common.pojo.vo.UserDetailVO;
 import cn.tedu.charging.user.service.UserService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;

@@ -1,10 +1,16 @@
 package cn.tedu.charging.order.service.impl;
 
+import cn.tedu.charging.common.pojo.JsonResult;
+import cn.tedu.charging.common.pojo.vo.UserDetailVO;
 import cn.tedu.charging.order.pojo.param.OrderAddParam;
 import cn.tedu.charging.order.service.OrderService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
 
 /**
  * 订单业务实现类
@@ -37,9 +43,34 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public String createOrder(OrderAddParam orderAddParam) {
         //订单服务 调用用户服务 获取用户信息
-
-
-
+        log.debug("创建订单,入参:{}",orderAddParam);
+        Integer userId = orderAddParam.getUserId();
+        log.debug("调用用户服务获取用户信息,入参:{}",userId);
+        UserDetailVO userDetailVO = getUserDetailByUserId(userId);
+        log.debug("调用用户服务获取用户信息,入参:{},出参:{}",userId,userDetailVO);
         return "666";
+    }
+
+
+    @Autowired
+    private RestTemplate restTemplate;
+
+    /**
+     * 调用用户服务获取用户信息
+     * restTemplate.exchange
+     */
+    private UserDetailVO getUserDetailByUserId(Integer userId) {
+        // 直接拼接方式
+        // String url = "http://localhost:8080/user/detail/" + userId; //入参拼接到接口地址
+        //占位符
+        String url = "http://localhost:8080/user/detail/{userId}";
+        //返回类型 JsonResult<UserDetailVO>
+        ParameterizedTypeReference<JsonResult<UserDetailVO>> reptypeReference = new ParameterizedTypeReference<JsonResult<UserDetailVO>>() {};
+        //2 调用方式 exchange （交换）调用接口 1 接口地址 url,2 调用方式 GET 3 入参 4  返回类型 reptypeReference  5 占位符  入参 userId
+        ResponseEntity<JsonResult<UserDetailVO>> exchange = restTemplate.exchange(url, HttpMethod.GET, null, reptypeReference, userId);
+        JsonResult<UserDetailVO> body = exchange.getBody();
+        UserDetailVO data = body.getData();
+        //JsonResult 统一返回结果的 响应数据
+        return data;
     }
 }

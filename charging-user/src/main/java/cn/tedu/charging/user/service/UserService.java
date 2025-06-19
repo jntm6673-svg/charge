@@ -1,7 +1,7 @@
 package cn.tedu.charging.user.service;
 
 import cn.tedu.charging.user.pojo.param.LoginParam;
-import cn.tedu.charging.user.pojo.vo.UserDetailVO;
+import cn.tedu.charging.common.pojo.vo.UserDetailVO;
 
 /**
  * 用户服务的业务层接口
