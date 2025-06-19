@@ -46,6 +46,11 @@
             <groupId>cn.tedu</groupId>
             <artifactId>charging-common</artifactId>
         </dependency>
+        <!--测试-->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+        </dependency>
     </dependencies>
 
 </project>
