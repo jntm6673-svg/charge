@@ -31,6 +31,7 @@
         <mysql-version>8.0.29</mysql-version>
         <mybatis-plus-version>3.5.2</mybatis-plus-version>
         <common.version>1.0-SNAPSHOT</common.version>
+        <nacos-version>2021.0.4.0</nacos-version>
     </properties>
 
     <!--依赖管理 依赖传递 强制 让所有的子项目依赖-->
@@ -75,6 +76,11 @@
                 <groupId>cn.tedu</groupId>
                 <artifactId>charging-common</artifactId>
                 <version>${common.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.cloud</groupId>
+                <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
+                <version>${nacos-version}</version>
             </dependency>
         </dependencies>
 
