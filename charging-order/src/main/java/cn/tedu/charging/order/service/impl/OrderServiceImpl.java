@@ -62,8 +62,10 @@ public class OrderServiceImpl implements OrderService {
     private UserDetailVO getUserDetailByUserId(Integer userId) {
         // 直接拼接方式
         // String url = "http://localhost:8080/user/detail/" + userId; //入参拼接到接口地址
-        //占位符
-        String url = "http://localhost:8080/user/detail/{userId}";
+        //占位符 地址写死 不对 应该修改为服务名称 URL从硬编码的localhost:8080
+        //String url = "http://localhost:8080/user/detail/{userId}";
+        //使用服务名称代替IP地址（charging-user 需在Nacos注册）
+        String url = "http://charging-user/user/detail/{userId}";
         //返回类型 JsonResult<UserDetailVO>
         ParameterizedTypeReference<JsonResult<UserDetailVO>> reptypeReference = new ParameterizedTypeReference<JsonResult<UserDetailVO>>() {};
         //2 调用方式 exchange （交换）调用接口 1 接口地址 url,2 调用方式 GET 3 入参 4  返回类型 reptypeReference  5 占位符  入参 userId
