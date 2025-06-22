@@ -32,6 +32,7 @@
         <mybatis-plus-version>3.5.2</mybatis-plus-version>
         <common.version>1.0-SNAPSHOT</common.version>
         <nacos-version>2021.0.4.0</nacos-version>
+        <loadbalancer.version>3.1.5</loadbalancer.version>
     </properties>
 
     <!--依赖管理 依赖传递 强制 让所有的子项目依赖-->
@@ -77,10 +78,17 @@
                 <artifactId>charging-common</artifactId>
                 <version>${common.version}</version>
             </dependency>
+            <!--连接nacos的客户端-->
             <dependency>
                 <groupId>com.alibaba.cloud</groupId>
                 <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
                 <version>${nacos-version}</version>
+            </dependency>
+            <!--负载均衡器-->
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-starter-loadbalancer</artifactId>
+                <version>${loadbalancer.version}</version>
             </dependency>
         </dependencies>
 
