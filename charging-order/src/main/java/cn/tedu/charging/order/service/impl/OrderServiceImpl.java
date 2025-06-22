@@ -2,6 +2,7 @@ package cn.tedu.charging.order.service.impl;
 
 import cn.tedu.charging.common.pojo.JsonResult;
 import cn.tedu.charging.common.pojo.vo.UserDetailVO;
+import cn.tedu.charging.order.feign.UserFeignClient;
 import cn.tedu.charging.order.pojo.param.OrderAddParam;
 import cn.tedu.charging.order.service.OrderService;
 import lombok.extern.slf4j.Slf4j;
@@ -46,9 +47,26 @@ public class OrderServiceImpl implements OrderService {
         log.debug("创建订单,入参:{}",orderAddParam);
         Integer userId = orderAddParam.getUserId();
         log.debug("调用用户服务获取用户信息,入参:{}",userId);
-        UserDetailVO userDetailVO = getUserDetailByUserId(userId);
+        //UserDetailVO userDetailVO = getUserDetailByUserId(userId);
+        UserDetailVO userDetailVO = getUserDetailByUserIdByFeignClient(userId);
         log.debug("调用用户服务获取用户信息,入参:{},出参:{}",userId,userDetailVO);
         return "666";
+    }
+
+    @Autowired
+    private UserFeignClient userFeignClient;
+
+
+    /**
+     * 调用用户服务获取用户信息
+     * userFeignClient
+     */
+    private UserDetailVO getUserDetailByUserIdByFeignClient(Integer userId) {
+        JsonResult<UserDetailVO> detail = userFeignClient.detail(userId);
+        if (detail != null) {
+            return detail.getData();
+        }
+        return null;
     }
 
 
@@ -59,7 +77,7 @@ public class OrderServiceImpl implements OrderService {
      * 调用用户服务获取用户信息
      * restTemplate.exchange
      */
-    private UserDetailVO getUserDetailByUserId(Integer userId) {
+    private UserDetailVO getUserDetailByUserIdByRestTemplate(Integer userId) {
         // 直接拼接方式
         // String url = "http://localhost:8080/user/detail/" + userId; //入参拼接到接口地址
         //占位符 地址写死 不对 应该修改为服务名称 URL从硬编码的localhost:8080

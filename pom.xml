@@ -32,7 +32,7 @@
         <mybatis-plus-version>3.5.2</mybatis-plus-version>
         <common.version>1.0-SNAPSHOT</common.version>
         <nacos-version>2021.0.4.0</nacos-version>
-        <loadbalancer.version>3.1.5</loadbalancer.version>
+        <cloud.version>3.1.5</cloud.version>
     </properties>
 
     <!--依赖管理 依赖传递 强制 让所有的子项目依赖-->
@@ -88,7 +88,13 @@
             <dependency>
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-starter-loadbalancer</artifactId>
-                <version>${loadbalancer.version}</version>
+                <version>${cloud.version}</version>
+            </dependency>
+            <!--feign 服务通信的另外的一种方式-->
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-starter-openfeign</artifactId>
+                <version>${cloud.version}</version>
             </dependency>
         </dependencies>
 
