@@ -33,5 +33,4 @@ public class OrderController {
         return JsonResult.ok(orderNo);
     }
 
-
 }

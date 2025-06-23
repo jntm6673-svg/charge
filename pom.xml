@@ -21,6 +21,7 @@
         <module>charging-common</module>
         <module>charging-user</module>
         <module>charging-order</module>
+        <module>charging-device</module>
     </modules>
 
     <properties>
