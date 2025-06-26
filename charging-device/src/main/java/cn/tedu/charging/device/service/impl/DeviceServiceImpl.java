@@ -41,18 +41,40 @@ public class DeviceServiceImpl implements DeviceService {
 
     @Override
     public StationVO detail(Integer stationId) {
+        //通过id 查询 场站信息
+        StationPO stationPO = getStationPOById(stationId);
+        //2 判断 stationPO 是否为空
+        if (stationPO != null) {
+            StationVO stationVO = new StationVO();
+            //赋值 返回结果
+            stationVO.setId(stationPO.getId());
+            //如果字段很多，需要写很多行的代码
+            //Spring提供的工具类 BeanUtils.copyProperties(源对象，目标对象)
+            BeanUtils.copyProperties(stationPO,stationVO);
+            return stationVO;
+        }
+        return null;
+    }
+
+
+    /**
+     * 获取充电站详情
+     * 数据库 和 Redis配合的逻辑 CacheAside 旁路缓存
+     * 1 获取Redis缓存
+     * 2 如果Redis缓存有数据，则返回Redis缓存数据
+     * 3 如果Redis缓存没有数据，则从数据库中获取数据
+     * 4 如果数据库有数据，保存数据到Redis 缓存中，返回数据库中的数据
+     * 5 如果数据库没有数据 则返回null
+     * @param stationId
+     * @return
+     */
+    private StationPO getStationPOById(Integer stationId) {
         //1 通过场站id 从Redis查询场站信息
         StationPO redisStationPO = getStationByRedis(stationId);
         //2 判断 Redis 是否有数据
         if (redisStationPO != null) {
-            //2.1 Redis 有数据
-            StationVO stationVO = new StationVO();
-            //赋值 返回结果
-            stationVO.setId(redisStationPO.getId());
-            //如果字段很多，需要写很多行的代码
-            //Spring提供的工具类 BeanUtils.copyProperties(源对象，目标对象)
-            BeanUtils.copyProperties(redisStationPO,stationVO);
-            return stationVO;
+            //2.1 Redis 有数据 返回
+            return redisStationPO;
         }else {
             //2.2 Redis 没有数据
             //2.3 通过场站id 从数据库查询场站信息
@@ -62,19 +84,12 @@ public class DeviceServiceImpl implements DeviceService {
                 //2.5 数据库 有数据
                 //2.6 保存数据库中的数据到 Redis 中
                 saveStationPO2Redis(stationDBPO);
-                StationVO stationVO = new StationVO();
-                //赋值 返回结果
-                // NPE 空指针异常 访问了空对象 的属性或方法
-                // redisStationPO null --> null.getId()
-                stationVO.setId(stationDBPO.getId());
-                //如果字段很多，需要写很多行的代码
-                //Spring提供的工具类 BeanUtils.copyProperties(源对象，目标对象)
-                BeanUtils.copyProperties(stationDBPO,stationVO);
-                return stationVO;
+                return stationDBPO;
             }
         }
         return null;
     }
+
 
     @Autowired
     private RedisTemplate redisTemplate;
