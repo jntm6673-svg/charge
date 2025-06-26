@@ -11,14 +11,24 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class StationVO {
 
-    /**
-     * 充电站id
-     */
     Integer id;
-
+    /**
+     * 充电站编号
+     */
+    String stationCode;
     /**
      * 充电站名称
+     *
      */
-    String name;
+    String stationName;
+
+    /**
+     * 纬度
+     */
+    Double stationLat;
+    /**
+     * 经度
+     */
+    Double stationLng;
 
 }

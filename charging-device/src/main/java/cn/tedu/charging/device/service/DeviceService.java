@@ -6,4 +6,6 @@ import java.util.List;
 
 public interface DeviceService {
     List<StationVO> nearStation();
+
+    StationVO detail(Integer stationId);
 }
