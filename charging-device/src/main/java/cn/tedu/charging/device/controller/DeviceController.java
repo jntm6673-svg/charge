@@ -47,7 +47,15 @@ public class DeviceController {
     @GetMapping("/station/detail/{stationId}")
     public JsonResult<StationVO> detail(@PathVariable("stationId") Integer stationId) {
         log.debug("控制层-Controller 充电站的详情,入参:{}",stationId);
+        //记录开始时间
+        Long startTime = System.currentTimeMillis();
+        log.debug("查询充电站的详情,开始时间:{}",startTime);
         StationVO stationVO = deviceService.detail(stationId);
+        //记录结束
+        Long endTime = System.currentTimeMillis();
+        //消耗时间
+        Long costTime = endTime - startTime;
+        log.debug("查询充电站的详情,开始时间:{},结束时间:{},总耗时:{}",startTime,endTime,costTime);
         JsonResult<StationVO> result = JsonResult.ok(stationVO);
         log.debug("控制层-Controller 充电站的详情,出参:{}",result);
         return result;
