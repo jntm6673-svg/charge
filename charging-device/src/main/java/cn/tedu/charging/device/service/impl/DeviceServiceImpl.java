@@ -7,14 +7,14 @@ import cn.tedu.charging.device.service.DeviceService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.geo.Point;
+import org.springframework.data.geo.*;
+import org.springframework.data.redis.connection.RedisGeoCommands;
 import org.springframework.data.redis.core.GeoOperations;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -31,7 +31,38 @@ public class DeviceServiceImpl implements DeviceService {
      */
     @Override
     public List<StationVO> nearStation(Double longitude, Double latitude, Double distance) {
-        return Collections.emptyList();
+        //redisTemplate.opsForGeo() 操作GEO类型
+        GeoOperations geoOperations = redisTemplate.opsForGeo();
+        //泛型 key String value StationPO
+        ValueOperations<String, StationPO> valueOperations = redisTemplate.opsForValue();
+        //通过用户的入参 经纬度 创建一个点
+        Point point = new Point(longitude,latitude);
+        //通过入参 距离 创建 Distance 单位 千米
+        Distance radius = new Distance(distance, Metrics.KILOMETERS);
+        //通过 用户的位置 和 要查找的范围 创建一个圆形
+        Circle circle = new Circle(point,radius);
+        //geoOperations.radius 查询圆形范围内的所有点
+        GeoResults<RedisGeoCommands.GeoLocation<Integer>>
+                stations = geoOperations.radius(STATION_GEO_KEY, circle);
+        List<GeoResult<RedisGeoCommands.GeoLocation<Integer>>>
+                content = stations.getContent();
+        //定义返回结果 List<StationVO>
+        List<StationVO> list = new ArrayList<>();
+        for (GeoResult<RedisGeoCommands.GeoLocation<Integer>> geoLocationGeoResult : content) {
+            //name 表示的是 存的时候的 那个 member 存一起 场站信息 分开存 是 场站id
+            Integer stationId = geoLocationGeoResult.getContent().getName();
+            String key = STATION_DETAIL_KEY + stationId;
+            //GET 一个个取 multiGet 批量获取 List<V> multiGet(Collection<K> keys);
+            StationPO stationPO = valueOperations.get(key);
+            //创建一个vo对象
+            StationVO stationVO = new StationVO();
+            //拷贝属性 stationPO 到 stationVO
+            BeanUtils.copyProperties(stationPO,stationVO);
+            //stationVO 添加到list中
+            list.add(stationVO);
+        }
+        //返回结果
+        return list;
     }
 
     /**
@@ -45,7 +76,10 @@ public class DeviceServiceImpl implements DeviceService {
         //保存场站信息到Redis的GEO中
         saveStation2RedisGeo(allStations);
     }
-
+    //存储场站位置信息的Redis key
+    private String STATION_GEO_KEY = "stations_geo_key";
+    //存储场站详情信息的Redis key
+    private String STATION_DETAIL_KEY = "stations_detail_";
 
     /**
      * 保存场站信息到Redis的GEO中
@@ -55,6 +89,8 @@ public class DeviceServiceImpl implements DeviceService {
     private void saveStation2RedisGeo(List<StationPO> allStations) {
         //redisTemplate.opsForGeo() 操作GEO类型
         GeoOperations geoOperations = redisTemplate.opsForGeo();
+        //泛型 key String value StationPO
+        ValueOperations<String, StationPO> valueOperations = redisTemplate.opsForValue();
         //for (StationPO allStation : allStations) {}
         //循环遍历所有场站信息
         allStations.forEach(stationPO -> {
@@ -66,10 +102,18 @@ public class DeviceServiceImpl implements DeviceService {
             //Long add(K key, Point point, M member); //GEOADD 命令
             //key  stations
             //point  充电站的经纬度 点
-            //member 充电站的信息
-            geoOperations.add("stations", point, stationPO);
+            //member 充电站的信息 把场站的位置信息和基本信息存到了一起
+            //geoOperations.add("stations", point, stationPO);
+            //member 充电站的id 把场站的位置信息和基本信息分开存 GEO存位置 String 存储基本信息
+            //基本信息 可以复用 给 充电站详情使用
+            //geoOperations.add 也支持批量存
+            geoOperations.add(STATION_GEO_KEY, point, stationPO.getId());
+            //定义场站信息 redis 的key  station_detail_1
+            String key = STATION_DETAIL_KEY + stationPO.getId();
+            //valueOperations.set 保存 key 和 value到redis
+            //multiSet 批量保存 multiSet void multiSet(Map<? extends K, ? extends V> map);
+            valueOperations.set(key, stationPO);
         });
-
     }
 
 
@@ -78,6 +122,7 @@ public class DeviceServiceImpl implements DeviceService {
      * @return
      */
     private List<StationPO> getAllStations(){
+        //现在的场站的数据不多，可以全部查询，如果数据量比较大，可以分页查询
         return stationMapper.selectList(null);
     }
 
@@ -174,7 +219,7 @@ public class DeviceServiceImpl implements DeviceService {
         //泛型 key String value StationPO
         ValueOperations<String, StationPO> valueOperations = redisTemplate.opsForValue();
         //定义场站信息 redis 的key  station_detail_1
-        String key = "station_detail_" + stationPO.getId();
+        String key = STATION_DETAIL_KEY + stationPO.getId();
         //valueOperations.set 保存 key 和 value到redis
         valueOperations.set(key, stationPO);
     }
