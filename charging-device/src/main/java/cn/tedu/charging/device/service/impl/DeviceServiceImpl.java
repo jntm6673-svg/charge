@@ -7,11 +7,14 @@ import cn.tedu.charging.device.service.DeviceService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.geo.Point;
+import org.springframework.data.redis.core.GeoOperations;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -27,14 +30,57 @@ public class DeviceServiceImpl implements DeviceService {
      * @return
      */
     @Override
-    public List<StationVO> nearStation() {
-        List<StationVO> stationVOList = new ArrayList<>();
-        StationVO stationVO = new StationVO();
-        stationVO.setId(1);
-        stationVO.setStationName("充电站1");
-        stationVOList.add(stationVO);
-        return stationVOList;
+    public List<StationVO> nearStation(Double longitude, Double latitude, Double distance) {
+        return Collections.emptyList();
     }
+
+    /**
+     * //1 从数据库查询场站信息
+     * //2 保存场站信息到Redis的GEO中
+     */
+    @Override
+    public void initStationData() {
+        //从数据库查询场站信息
+        List<StationPO> allStations = getAllStations();
+        //保存场站信息到Redis的GEO中
+        saveStation2RedisGeo(allStations);
+    }
+
+
+    /**
+     * 保存场站信息到Redis的GEO中
+     * redisTemplate.opsForGeo() 操作GEO类型
+     * @return
+     */
+    private void saveStation2RedisGeo(List<StationPO> allStations) {
+        //redisTemplate.opsForGeo() 操作GEO类型
+        GeoOperations geoOperations = redisTemplate.opsForGeo();
+        //for (StationPO allStation : allStations) {}
+        //循环遍历所有场站信息
+        allStations.forEach(stationPO -> {
+            Double stationLng = stationPO.getStationLng();
+            Double stationLat = stationPO.getStationLat();
+            //创建Point对象 点 充电站的经纬度
+            Point point = new Point(stationLng, stationLat);
+            //保存到Redis的GEO中
+            //Long add(K key, Point point, M member); //GEOADD 命令
+            //key  stations
+            //point  充电站的经纬度 点
+            //member 充电站的信息
+            geoOperations.add("stations", point, stationPO);
+        });
+
+    }
+
+
+    /**
+     * 获取所有场站信息
+     * @return
+     */
+    private List<StationPO> getAllStations(){
+        return stationMapper.selectList(null);
+    }
+
 
     @Autowired
     private StationMapper stationMapper;
@@ -55,6 +101,8 @@ public class DeviceServiceImpl implements DeviceService {
         }
         return null;
     }
+
+
 
 
     /**

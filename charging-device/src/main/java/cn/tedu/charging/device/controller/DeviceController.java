@@ -25,14 +25,14 @@ public class DeviceController {
 
     /**
      * 附近 充电站
-     * 入参 todo
+     * 入参 经度 纬度 距离
      * 出参 充电站的列表 多个充电站
      */
     @ApiOperation("附近充电站")
     @GetMapping("/station/near")
-    public JsonResult<List<StationVO>> nearStation() {
-        log.debug("控制层-Controller 查询附近充电站");
-        List<StationVO> stations  = deviceService.nearStation();
+    public JsonResult<List<StationVO>> nearStation(Double longitude,Double latitude,Double distance) {
+        log.debug("控制层-Controller 查询附近充电站 经度:{},纬度:{},距离:{}",longitude,latitude,distance);
+        List<StationVO> stations  = deviceService.nearStation(longitude,latitude,distance);
         JsonResult<List<StationVO>> result = JsonResult.ok(stations);
         log.debug("控制层-Controller 查询附近充电站,出参:{}",result);
         return result;

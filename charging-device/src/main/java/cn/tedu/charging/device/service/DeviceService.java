@@ -5,7 +5,10 @@ import cn.tedu.charging.device.pojo.vo.StationVO;
 import java.util.List;
 
 public interface DeviceService {
-    List<StationVO> nearStation();
 
     StationVO detail(Integer stationId);
+
+    List<StationVO> nearStation(Double longitude, Double latitude, Double distance);
+
+    void initStationData();
 }
