@@ -31,6 +31,9 @@ public class UserServiceImpl implements UserService {
         if (userPO != null){
             userDetailVO.setId(userPO.getId());
             userDetailVO.setNickName(userPO.getNickName());
+            //不去查询用户车辆的绑定信息了 你们自己去实现 charging_user_vehicle_bind
+            //我直接写死了 todo
+            userDetailVO.setCarId(666);
         }
         log.debug("业务层-Service 用户详情,入参:{},出参:{}",id,userDetailVO);
         return userDetailVO;

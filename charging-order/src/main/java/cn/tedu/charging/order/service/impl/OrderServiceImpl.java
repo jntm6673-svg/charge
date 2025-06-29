@@ -13,6 +13,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.UUID;
+
 /**
  * 订单业务实现类
  */
@@ -43,15 +45,63 @@ public class OrderServiceImpl implements OrderService {
      */
     @Override
     public String createOrder(OrderAddParam orderAddParam) {
-        //订单服务 调用用户服务 获取用户信息
-        log.debug("创建订单,入参:{}",orderAddParam);
+
+        log.debug("生成唯一的订单号");
+        String orderNo = generateOrderNo();
+        log.debug("生成唯一的订单号:{}",orderNo);
+
         Integer userId = orderAddParam.getUserId();
-        log.debug("调用用户服务获取用户信息,入参:{}",userId);
+        log.debug("调用用户服务获取用户信息车辆信息,入参:{}",userId);
         //UserDetailVO userDetailVO = getUserDetailByUserId(userId);
         UserDetailVO userDetailVO = getUserDetailByUserIdByFeignClient(userId);
-        log.debug("调用用户服务获取用户信息,入参:{},出参:{}",userId,userDetailVO);
+        log.debug("调用用户服务获取用户信息车辆信息,入参:{},出参:{}",userId,userDetailVO);
+        if (userDetailVO == null) {
+            log.error("创建订单,用户不存在,入参:{}",userId);
+            //抛出异常 异常处理
+        }
+
+        Integer gunId = orderAddParam.getGunId();
+        log.debug("调用设备服务修改枪的状态改为已使用,入参:{}",gunId);
+        Boolean result = updateGunStatus(gunId);
+        log.debug("调用设备服务修改枪的状态改为已使用,入参:{},出参:{}",gunId,result);
+
+        log.debug("给设备发送开始充电指令,入参:{}",orderNo);
+        startCharging(orderNo);
+        log.debug("给设备发送开始充电指令,入参:{},出参:{}",orderNo);
+
+        log.debug("发送消息");
+        sendMessage();
+
+        return orderNo;
+    }
+
+    /**
+     * 发送消息
+     */
+    private void sendMessage(){
+
+    }
+
+    private void startCharging(String orderNo) {
+        //TODO 调用设备服务 给设备发送开始充电指令
+    }
+
+    /**
+     * 更新枪的状态
+     * @param gunId
+     * @return
+     */
+    private Boolean updateGunStatus(Integer gunId) {
+        return null;
+    }
+
+    /**
+     * 生成唯一的订单号
+     */
+    private String generateOrderNo(){
         return "666";
     }
+
 
     @Autowired
     private UserFeignClient userFeignClient;

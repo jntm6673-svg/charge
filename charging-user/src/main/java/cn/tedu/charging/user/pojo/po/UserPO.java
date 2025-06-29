@@ -39,3 +39,4 @@ public class UserPO {
      */
     String nickName;
 }
+

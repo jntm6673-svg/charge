@@ -16,4 +16,16 @@ public class OrderAddParam {
      */
     @ApiModelProperty(value = "用户id")
     Integer userId;
+
+    /**
+     * 充电桩id
+     */
+    @ApiModelProperty(value = "充电桩id")
+    Integer pileId;
+
+    /**
+     * 充电枪id
+     */
+    @ApiModelProperty(value = "充电枪id")
+    Integer gunId;
 }
