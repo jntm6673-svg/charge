@@ -1,5 +1,6 @@
 package cn.tedu.charging.device.service.impl;
 
+import cn.tedu.charging.common.pojo.param.UpdateGunStatusParam;
 import cn.tedu.charging.device.dao.mapper.StationMapper;
 import cn.tedu.charging.device.pojo.po.StationPO;
 import cn.tedu.charging.device.pojo.vo.StationVO;
@@ -76,6 +77,18 @@ public class DeviceServiceImpl implements DeviceService {
         //保存场站信息到Redis的GEO中
         saveStation2RedisGeo(allStations);
     }
+
+    /**
+     * 更新枪状态
+     * @param updateGunStatusParam
+     * @return
+     */
+    @Override
+    public Boolean updateGunStatus(UpdateGunStatusParam updateGunStatusParam) {
+        //更新 charging_gun_info todo
+        return true;
+    }
+
     //存储场站位置信息的Redis key
     private String STATION_GEO_KEY = "stations_geo_key";
     //存储场站详情信息的Redis key

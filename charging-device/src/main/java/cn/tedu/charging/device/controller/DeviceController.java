@@ -1,16 +1,14 @@
 package cn.tedu.charging.device.controller;
 
 import cn.tedu.charging.common.pojo.JsonResult;
+import cn.tedu.charging.common.pojo.param.UpdateGunStatusParam;
 import cn.tedu.charging.device.pojo.vo.StationVO;
 import cn.tedu.charging.device.service.DeviceService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -60,5 +58,18 @@ public class DeviceController {
         log.debug("控制层-Controller 充电站的详情,出参:{}",result);
         return result;
     }
+
+
+    @ApiOperation("更新枪状态")
+    @PostMapping("/gun/update/status")
+    public JsonResult<Boolean> updateGunStatus(@RequestBody UpdateGunStatusParam updateGunStatusParam){
+        log.debug("更新枪状态,入参:{}",updateGunStatusParam);
+        Boolean result = deviceService.updateGunStatus(updateGunStatusParam);
+        JsonResult ok = JsonResult.ok(result);
+        log.debug("更新枪状态,入参:{},出参:{}",updateGunStatusParam,ok);
+        return ok;
+    }
+
+
 
 }

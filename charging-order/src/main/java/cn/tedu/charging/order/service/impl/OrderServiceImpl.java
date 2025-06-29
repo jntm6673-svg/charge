@@ -1,7 +1,10 @@
 package cn.tedu.charging.order.service.impl;
 
 import cn.tedu.charging.common.pojo.JsonResult;
+import cn.tedu.charging.common.pojo.param.UpdateGunStatusParam;
 import cn.tedu.charging.common.pojo.vo.UserDetailVO;
+import cn.tedu.charging.order.common.GunStatus;
+import cn.tedu.charging.order.feign.DeviceFeignClient;
 import cn.tedu.charging.order.feign.UserFeignClient;
 import cn.tedu.charging.order.pojo.param.OrderAddParam;
 import cn.tedu.charging.order.service.OrderService;
@@ -86,13 +89,23 @@ public class OrderServiceImpl implements OrderService {
         //TODO 调用设备服务 给设备发送开始充电指令
     }
 
+
+    @Autowired
+    private DeviceFeignClient deviceFeignClient;
     /**
      * 更新枪的状态
      * @param gunId
      * @return
      */
     private Boolean updateGunStatus(Integer gunId) {
-        return null;
+        UpdateGunStatusParam updateGunStatusParam = new UpdateGunStatusParam();
+        updateGunStatusParam.setGunId(gunId);
+        updateGunStatusParam.setGunStatus(GunStatus.CHARGING); //1 不推荐直接写死 魔数 应该改为常量
+        JsonResult<Boolean> booleanJsonResult = deviceFeignClient.updateGunStatus(updateGunStatusParam);
+        if (booleanJsonResult != null) {
+            return booleanJsonResult.getData();
+        }
+        return false;
     }
 
     /**
