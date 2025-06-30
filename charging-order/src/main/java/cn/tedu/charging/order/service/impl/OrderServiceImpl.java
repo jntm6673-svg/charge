@@ -6,6 +6,7 @@ import cn.tedu.charging.common.pojo.vo.UserDetailVO;
 import cn.tedu.charging.order.common.GunStatus;
 import cn.tedu.charging.order.feign.DeviceFeignClient;
 import cn.tedu.charging.order.feign.UserFeignClient;
+import cn.tedu.charging.order.mqtt.MqttProducer;
 import cn.tedu.charging.order.pojo.param.OrderAddParam;
 import cn.tedu.charging.order.service.OrderService;
 import lombok.extern.slf4j.Slf4j;
@@ -85,8 +86,17 @@ public class OrderServiceImpl implements OrderService {
 
     }
 
+    @Autowired
+    private MqttProducer mqttProducer;
+
+
+    /**
+     * 给设备发送开始充电指令
+     * @param orderNo
+     */
     private void startCharging(String orderNo) {
-        //TODO 调用设备服务 给设备发送开始充电指令
+        String topic = "/topic/charging/start";
+        mqttProducer.sendMessage(topic,orderNo);
     }
 
 

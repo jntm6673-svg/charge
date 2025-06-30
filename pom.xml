@@ -35,6 +35,7 @@
         <nacos-version>2021.0.4.0</nacos-version>
         <cloud.version>3.1.5</cloud.version>
         <redis-version>2.6.13</redis-version>
+        <mqtt-version>1.2.5</mqtt-version>
     </properties>
 
     <!--依赖管理 依赖传递 强制 让所有的子项目依赖-->
@@ -103,6 +104,12 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-starter-data-redis</artifactId>
                 <version>${redis-version}</version>
+            </dependency>
+            <!---连接emqx消息中间件-->
+            <dependency>
+                <groupId>org.eclipse.paho</groupId>
+                <artifactId>org.eclipse.paho.client.mqttv3</artifactId>
+                <version>${mqtt-version}</version>
             </dependency>
         </dependencies>
 
