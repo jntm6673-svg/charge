@@ -1,9 +1,13 @@
 package cn.tedu.charging.order.config;
 
+import cn.tedu.charging.order.dao.mapper.ChargingFailMapper;
+import cn.tedu.charging.order.dao.mapper.ChargingSuccessMapper;
 import cn.tedu.charging.order.mqtt.MqttConsumer;
+import cn.tedu.charging.order.mqtt.MqttContext;
 import org.eclipse.paho.client.mqttv3.MqttClient;
 import org.eclipse.paho.client.mqttv3.MqttConnectOptions;
 import org.eclipse.paho.client.mqttv3.MqttException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -14,6 +18,17 @@ import java.util.UUID;
  */
 @Configuration
 public class MqttConfiguration {
+
+
+    //@Autowired
+    //private ChargingFailMapper chargingFailMapper;
+
+    //@Autowired
+    //private ChargingSuccessMapper chargingSuccessMapper;
+
+    @Autowired
+    private MqttContext mqttContext;
+
 
 
     /**
@@ -47,7 +62,8 @@ public class MqttConfiguration {
         options.setAutomaticReconnect(true);
         //把 连接的配置对象 设置到mqttClient，同时连接
         // MqttConsumer  用来订阅topic 和 消费消息
-        mqttClient.setCallback(new MqttConsumer(mqttClient));
+        //new MqttConsumer new java关键字 创建 MqttConsumer 对象
+        mqttClient.setCallback(new MqttConsumer(mqttClient,mqttContext));
         //建立连接
         mqttClient.connect(options);
         return mqttClient;

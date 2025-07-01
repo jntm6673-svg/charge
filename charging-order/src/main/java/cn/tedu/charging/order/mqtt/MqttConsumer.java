@@ -1,7 +1,17 @@
 package cn.tedu.charging.order.mqtt;
 
+import cn.tedu.charging.common.utils.JsonUtils;
+import cn.tedu.charging.order.common.MqttConstants;
+import cn.tedu.charging.order.dao.mapper.ChargingFailMapper;
+import cn.tedu.charging.order.dao.mapper.ChargingSuccessMapper;
+import cn.tedu.charging.order.feign.DeviceFeignClient;
+import cn.tedu.charging.order.pojo.dto.ChargingResultDto;
+import cn.tedu.charging.order.pojo.po.ChargingFailPO;
+import cn.tedu.charging.order.pojo.po.ChargingSuccessPO;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.paho.client.mqttv3.*;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * eqmx 的消费者
@@ -12,15 +22,25 @@ import org.eclipse.paho.client.mqttv3.*;
 @Slf4j
 public class MqttConsumer implements MqttCallbackExtended {
 
+
+    //@Autowired
+    //private ChargingFailMapper chargingFailMapper;
+
+    //@Autowired
+    //private ChargingSuccessMapper chargingSuccessMapper;
+
     private MqttClient mqttClient;
+
+    private MqttContext mqttContext;
 
     /**
      * 可以通过 构造方法 把容器中的 MqttClient 传递进来
      * MqttConsumer的变量 mqttClient 来接受
      * @param mqttClient
      */
-    public MqttConsumer(MqttClient mqttClient) {
+    public MqttConsumer(MqttClient mqttClient,MqttContext mqttContext) {
         this.mqttClient = mqttClient;
+        this.mqttContext = mqttContext;
     }
 
 
@@ -67,6 +87,43 @@ public class MqttConsumer implements MqttCallbackExtended {
     @Override
     public void messageArrived(String topic, MqttMessage message) throws Exception {
         log.debug("消息到达订单服务:topic:{},message:{}",topic,message);
+        ChargingResultDto chargingResultDto = JsonUtils.fromJson(message.toString(), ChargingResultDto.class);
+        log.debug("消息到达订单服务,转化为对象:{}",chargingResultDto);
+        if (chargingResultDto != null) {
+            //设备返回的开始充电结果
+            String result = chargingResultDto.getResult();
+            if (MqttConstants.CHARGING_RESULT_SUCCESS.equals(result)) {
+                log.debug("订单服务接收到设备《开始充电成功》响应");
+                ChargingSuccessPO chargingSuccessPO = new ChargingSuccessPO();
+                chargingSuccessPO.setBillId(chargingResultDto.getOrderNo());
+                BeanUtils.copyProperties(chargingResultDto,chargingSuccessPO);
+                //设置订单的状态为充电中
+                chargingSuccessPO.setBillStatus(MqttConstants.ORDER_STATUS_CHARGING_PROCESS);
+                log.debug("保存成功订单记录:{}",chargingSuccessPO);
+                Integer row = mqttContext.getChargingBillRepository().saveSuccessOrder(chargingSuccessPO);
+                log.debug("保存成功订单记录:{},影响行数:{}",chargingSuccessPO,row);
+                log.debug("设备会定时的同步充电进度，直到充满");
+            }else if (MqttConstants.CHARGING_RESULT_FAIL.equals(result)) {
+                log.debug("订单服务接收到设备《开始充电失败》响应");
+
+                ChargingFailPO chargingFailPO = new ChargingFailPO();
+                chargingFailPO.setBillId(chargingResultDto.getOrderNo());
+                BeanUtils.copyProperties(chargingResultDto,chargingFailPO);
+                //记录失败原因
+                chargingFailPO.setFailDesc("设备有响应-无法开始充电");
+                log.debug("保存失败订单记录:{}",chargingFailPO);
+                Integer row = mqttContext.getChargingBillRepository().saveFailOrder(chargingFailPO);
+                log.debug("保存失败订单记录:{},影响行数:{}",chargingFailPO,row);
+                log.debug("修改枪的状态为故障");
+                //调用DeviceFeignClient 修改枪的状态为故障
+                //deviceFeignClient.updateGunStatus(chargingResultDto.getGunId(),MqttConstants.GUN_STATUS_FAULT);
+                log.debug("通知 充电用户，无法开始充电 请用户更换设备");
+                log.debug("可扩展 给充电用户 发送优惠券 表示歉意");
+                log.debug("通知 设备管理员，检修设备");
+            }else {
+                log.error("订单服务接收到设备《开始充电》响应，响应结果不正确");
+            }
+        }
     }
 
     @Override
