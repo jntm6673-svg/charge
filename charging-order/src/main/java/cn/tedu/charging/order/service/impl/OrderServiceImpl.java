@@ -3,10 +3,13 @@ package cn.tedu.charging.order.service.impl;
 import cn.tedu.charging.common.pojo.JsonResult;
 import cn.tedu.charging.common.pojo.param.UpdateGunStatusParam;
 import cn.tedu.charging.common.pojo.vo.UserDetailVO;
+import cn.tedu.charging.common.utils.JsonUtils;
 import cn.tedu.charging.order.common.GunStatus;
+import cn.tedu.charging.order.common.MqttConstants;
 import cn.tedu.charging.order.feign.DeviceFeignClient;
 import cn.tedu.charging.order.feign.UserFeignClient;
 import cn.tedu.charging.order.mqtt.MqttProducer;
+import cn.tedu.charging.order.pojo.dto.ChargingCommandDto;
 import cn.tedu.charging.order.pojo.param.OrderAddParam;
 import cn.tedu.charging.order.service.OrderService;
 import lombok.extern.slf4j.Slf4j;
@@ -68,10 +71,10 @@ public class OrderServiceImpl implements OrderService {
         log.debug("调用设备服务修改枪的状态改为已使用,入参:{}",gunId);
         Boolean result = updateGunStatus(gunId);
         log.debug("调用设备服务修改枪的状态改为已使用,入参:{},出参:{}",gunId,result);
-
-        log.debug("给设备发送开始充电指令,入参:{}",orderNo);
-        startCharging(orderNo);
-        log.debug("给设备发送开始充电指令,入参:{},出参:{}",orderNo);
+        Integer pileId = orderAddParam.getPileId();
+        log.debug("给设备发送开始充电指令,入参-订单号:{},桩id:{},枪id:{}",orderNo,pileId,gunId);
+        Boolean startChargingResult = startCharging(orderNo, pileId, gunId);
+        log.debug("给设备发送开始充电指令,入参-订单号:{},桩id:{},枪id:{},出参:{}",orderNo,pileId,gunId,startChargingResult);
 
         log.debug("发送消息");
         sendMessage();
@@ -94,9 +97,26 @@ public class OrderServiceImpl implements OrderService {
      * 给设备发送开始充电指令
      * @param orderNo
      */
-    private void startCharging(String orderNo) {
-        String topic = "/topic/charging/start";
-        mqttProducer.sendMessage(topic,orderNo);
+    private Boolean startCharging(String orderNo, Integer pileId, Integer gunId) {
+        //1>定义topic
+        //区分消息要发送到不同的设备 不同的充电桩 用不同的topic区分  /topic/charging/start/桩id
+        String topic = MqttConstants.TOPIC_CHARGING_START + pileId;
+        //2>定义消息
+        //明确业务目标 订单服务 告诉 设备 要做的事情
+        //订单服务告诉 充电桩 pileId  用哪个枪 gunId  给哪个订单 orderNo  干什么事情 START_CHARGING_COMMAND 开始充电
+        ChargingCommandDto chargingCommandDto = new ChargingCommandDto();
+        chargingCommandDto.setOrderNo(orderNo);
+        chargingCommandDto.setPileId(pileId);
+        //订单服务给设备发送消息的时候 需要携带着枪id，表示具体用哪个枪开始充电
+        chargingCommandDto.setGunId(gunId);
+        //开始充电指令
+        chargingCommandDto.setCommand(MqttConstants.START_CHARGING_COMMAND);
+        //3>转换消息
+        //把chargingCommandDto转换成json字符串
+        String json = JsonUtils.toJson(chargingCommandDto);
+        //4>发送消息
+        mqttProducer.sendMessage(topic,json);
+        return true;
     }
 
 
