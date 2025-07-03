@@ -11,6 +11,7 @@ import cn.tedu.charging.order.feign.UserFeignClient;
 import cn.tedu.charging.order.mqtt.MqttProducer;
 import cn.tedu.charging.order.pojo.dto.ChargingCommandDto;
 import cn.tedu.charging.order.pojo.param.OrderAddParam;
+import cn.tedu.charging.order.rabbit.RabbitMQProducer;
 import cn.tedu.charging.order.service.OrderService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -76,17 +77,22 @@ public class OrderServiceImpl implements OrderService {
         Boolean startChargingResult = startCharging(orderNo, pileId, gunId);
         log.debug("给设备发送开始充电指令,入参-订单号:{},桩id:{},枪id:{},出参:{}",orderNo,pileId,gunId,startChargingResult);
 
-        log.debug("发送消息");
-        sendMessage();
+        log.debug("发送消息到RabbitMQ，订单号:{}",orderNo);
+        Boolean rabbitMqSendResult = sendMessage(orderNo);
+        log.debug("发送消息到RabbitMQ，订单号:{},出参:{}",orderNo,rabbitMqSendResult);
 
         return orderNo;
     }
 
+
+    @Autowired
+    private RabbitMQProducer rabbitMQProducer;
+
     /**
      * 发送消息
      */
-    private void sendMessage(){
-
+    private Boolean sendMessage(String orderNo){
+        return rabbitMQProducer.send(orderNo);
     }
 
     @Autowired
