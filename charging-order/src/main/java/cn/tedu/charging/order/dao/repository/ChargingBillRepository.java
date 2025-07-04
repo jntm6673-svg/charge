@@ -7,4 +7,8 @@ public interface ChargingBillRepository {
     Integer saveSuccessOrder(ChargingSuccessPO chargingSuccessPO);
 
     Integer saveFailOrder(ChargingFailPO chargingFailPO);
+
+    ChargingSuccessPO getSuccessOrderByOrderId(String orderNo);
+
+    ChargingFailPO getFailOrderByOrderId(String orderNo);
 }
