@@ -16,10 +16,11 @@ public class RabbitMQConsumer {
 
     /**
      * @RabbitListener 注解指定要监听的队列名称
+     * 监听死信队列的消费者
      * 接收消息
      * @param message
      */
-    @RabbitListener(queues = RabbitMQConfiguration.QUEUE_NAME)
+    @RabbitListener(queues = RabbitMQConfiguration.DEAD_LETTER_QUEUE_NAME)
     public void receive(String message) {
         log.debug("接收到消息：{}",message);
     }
