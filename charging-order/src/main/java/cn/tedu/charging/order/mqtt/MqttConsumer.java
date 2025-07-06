@@ -1,5 +1,8 @@
 package cn.tedu.charging.order.mqtt;
 
+import cn.tedu.charging.common.pojo.JsonResult;
+import cn.tedu.charging.common.pojo.param.ChargingProcessParam;
+import cn.tedu.charging.common.pojo.vo.ChargingProcessVO;
 import cn.tedu.charging.common.utils.JsonUtils;
 import cn.tedu.charging.order.common.MqttConstants;
 import cn.tedu.charging.order.dao.mapper.ChargingFailMapper;
@@ -108,7 +111,6 @@ public class MqttConsumer implements MqttCallbackExtended {
             //处理充电进度
             handleChargingProcess(message);
         }
-
     }
 
     /**
@@ -120,8 +122,27 @@ public class MqttConsumer implements MqttCallbackExtended {
         ChargingProcessDto chargingProcessDto = JsonUtils.fromJson(message.toString(), ChargingProcessDto.class);
         log.debug("消息到达订单服务,转化为充电进度对象:{}",chargingProcessDto);
         if (chargingProcessDto != null) {
-            //如何处理 todo
+            //调用计价服务计算价格
+            log.debug("调用计价服务计算价格入参:{}",chargingProcessDto);
+            ChargingProcessVO chargingProcessVO = calculateCost(chargingProcessDto);
+            log.debug("调用计价服务计算价格入参:{}-出参:{}",chargingProcessDto,chargingProcessVO);
+            //todo 思考计算价格后 后续的业务逻辑
         }
+    }
+
+    /**
+     * 调用计价服务计算价格
+     */
+    private ChargingProcessVO calculateCost(ChargingProcessDto chargingProcessDto) {
+        ChargingProcessParam chargingProcessParam = new ChargingProcessParam();
+        //把 设备发送充电进度传输对象 chargingProcessDto 复制到 调用计价服务 计算价格接口的 入参 ChargingProcessParam
+        BeanUtils.copyProperties(chargingProcessDto, chargingProcessParam);
+        //调用计价服务 计算价格
+        JsonResult<ChargingProcessVO> calculate = mqttContext.getCostFeignClient().calculate(chargingProcessParam);
+        if (calculate != null) {
+            return calculate.getData();
+        }
+        return null;
     }
 
     /**
