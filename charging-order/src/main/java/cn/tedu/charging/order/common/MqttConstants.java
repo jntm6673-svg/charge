@@ -11,6 +11,17 @@ public class MqttConstants {
     public static final String TOPIC_CHARGING_START = "/topic/charging/start/";
 
     /**
+     * 设备 给订单 发送 开始充电结果的 topic
+     */
+
+    public static final String TOPIC_CHARGING_RESULT = "/topic/charging/result";
+
+    /**
+     * 设备 给订单 发送 充电进度的 topic
+     */
+    public static final String TOPIC_CHARGING_PROGRESS = "/topic/charging/progress";
+
+    /**
      * 订单服务 给 设备 发送开始充电的 指令
      */
     public static final String START_CHARGING_COMMAND = "start_charging";

@@ -5,6 +5,7 @@ import cn.tedu.charging.order.common.MqttConstants;
 import cn.tedu.charging.order.dao.mapper.ChargingFailMapper;
 import cn.tedu.charging.order.dao.mapper.ChargingSuccessMapper;
 import cn.tedu.charging.order.feign.DeviceFeignClient;
+import cn.tedu.charging.order.pojo.dto.ChargingProcessDto;
 import cn.tedu.charging.order.pojo.dto.ChargingResultDto;
 import cn.tedu.charging.order.pojo.po.ChargingFailPO;
 import cn.tedu.charging.order.pojo.po.ChargingSuccessPO;
@@ -47,20 +48,30 @@ public class MqttConsumer implements MqttCallbackExtended {
 
     /**
      * 连接成功的时候
-     * 订单服务和EMQX 连接成功后，会调用 connectComplete
+     * 订单服务 和 EMQX 连接成功后，会调用 connectComplete
      * @param reconnect If true, the connection was the result of automatic reconnect.
      * @param serverURI The server URI that the connection was made to.
      */
     @Override
     public void connectComplete(boolean reconnect, String serverURI) {
         log.debug("connectComplete被调用了  表示订单服务和EMQX连接完成");
-        //订单服务在和EMQX连接成功后，通过MqttClient 订阅 设备给订单发送开始充电结果的topic
-        String chargingResultTopic = "/topic/charging/result";
+        //订单服务在和EMQX连接成功后，通过MqttClient 订阅
+        //设备给订单发送<开始充电结果>的topic 返回 设备是否能充电 开始成功 或者 开始失败
+        String chargingResultTopic = MqttConstants.TOPIC_CHARGING_RESULT;
+        //设备给订单发送<充电进度>的topic 返回的是 设备充电的进度 1度 5度 10度 直到充电完成
+        String chargingProgressTopic = MqttConstants.TOPIC_CHARGING_PROGRESS;
+
         try {
+            log.debug("订单服务订阅 <开始充电结果>的topic:{}",chargingResultTopic);
             mqttClient.subscribe(chargingResultTopic);
-            log.debug("订单服务成功订阅topic:{}",chargingResultTopic);
+            log.debug("订单服务成功订阅<开始充电结果>的topic:{}",chargingResultTopic);
+
+            log.debug("订单服务订阅 <充电进度> 的topic:{}",chargingProgressTopic);
+            mqttClient.subscribe(chargingProgressTopic);
+            log.debug("订单服务成功订阅 <充电进度> topic:{}",chargingProgressTopic);
+
         } catch (MqttException e) {
-            log.error("订阅topic:{}失败",chargingResultTopic,e);
+            log.error("订阅topic:{} 失败",chargingResultTopic,e);
         }
     }
 
@@ -78,7 +89,9 @@ public class MqttConsumer implements MqttCallbackExtended {
      * 如果订单服务订阅了这个topic connectComplete 连接成功后订阅 /topic/charging/result
      * 消息就会到达这个topic
      * 当消息到达后，会调用 messageArrived
+     *
      * 设备发送的消息到达订单，这个方法会被调用
+     *
      * @param topic name of the topic on the message was published to
      * @param topic name of the topic on the message was published to
      * @param message the actual message.
@@ -87,8 +100,38 @@ public class MqttConsumer implements MqttCallbackExtended {
     @Override
     public void messageArrived(String topic, MqttMessage message) throws Exception {
         log.debug("消息到达订单服务:topic:{},message:{}",topic,message);
+        //判断消息的topic
+        if (topic.equals(MqttConstants.TOPIC_CHARGING_RESULT)) {
+            //处理充电结果
+            handleChargingResult(message);
+        }else if (topic.equals(MqttConstants.TOPIC_CHARGING_PROGRESS)) {
+            //处理充电进度
+            handleChargingProcess(message);
+        }
+
+    }
+
+    /**
+     * 处理充电进度
+     * @param message
+     */
+    private void handleChargingProcess(MqttMessage message) {
+        log.debug("处理充电进度");
+        ChargingProcessDto chargingProcessDto = JsonUtils.fromJson(message.toString(), ChargingProcessDto.class);
+        log.debug("消息到达订单服务,转化为充电进度对象:{}",chargingProcessDto);
+        if (chargingProcessDto != null) {
+            //如何处理 todo
+        }
+    }
+
+    /**
+     * 处理充电结果
+     * @param message
+     */
+    private void handleChargingResult(MqttMessage message) {
+        log.debug("处理充电结果");
         ChargingResultDto chargingResultDto = JsonUtils.fromJson(message.toString(), ChargingResultDto.class);
-        log.debug("消息到达订单服务,转化为对象:{}",chargingResultDto);
+        log.debug("消息到达订单服务,转化为开始充电结果对象:{}",chargingResultDto);
         if (chargingResultDto != null) {
             //设备返回的开始充电结果
             String result = chargingResultDto.getResult();
