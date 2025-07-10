@@ -4,6 +4,8 @@ import lombok.AccessLevel;
 import lombok.Data;
 import lombok.experimental.FieldDefaults;
 
+import java.math.BigDecimal;
+
 /**
  * 订单服务调用计价服务计算价格的出参
  *
@@ -23,7 +25,7 @@ public class ChargingProcessVO {
     /**
      * 总金额
      */
-    Float totalCost;
+    BigDecimal totalCost;
 
     /**
      * 总度数
@@ -33,5 +35,5 @@ public class ChargingProcessVO {
     /**
      * 总时间
      */
-    String totalTime;
+    Long totalTime;
 }

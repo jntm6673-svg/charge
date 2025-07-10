@@ -2,12 +2,17 @@ package cn.tedu.charging.cost.service.impl;
 
 import cn.tedu.charging.common.pojo.param.ChargingProcessParam;
 import cn.tedu.charging.common.pojo.vo.ChargingProcessVO;
+import cn.tedu.charging.cost.dao.repository.ChargingDataRepository;
 import cn.tedu.charging.cost.dao.repository.CostRuleRepository;
 import cn.tedu.charging.cost.pojo.ChargingData;
 import cn.tedu.charging.cost.pojo.po.CostRulePO;
 import cn.tedu.charging.cost.service.CostService;
 import lombok.extern.slf4j.Slf4j;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
+//业务层的代码 CostServiceImpl 和 具体操作Redis数据的代码 解耦
+//import org.springframework.data.redis.core.RedisTemplate;
+//import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -28,6 +33,70 @@ public class CostServiceImpl implements CostService {
      */
     private Map<String, ChargingData> localChargingDataMap = new HashMap<>();
 
+
+    /**
+     * 从本地map获取 充电数据
+     * @param orderNo
+     * @return
+     */
+    private ChargingData getChargingDataFromLocalMap(String orderNo) {
+       return localChargingDataMap.get(orderNo);
+    }
+
+    /**
+     * 也能实现 不推荐
+     */
+    //@Autowired
+    //private RedisTemplate redisTemplate;
+
+    /**
+     * 更推荐把Redis操作 交给 数据仓储层 Repository
+     */
+    @Autowired
+    private ChargingDataRepository chargingDataRepository;
+
+    /**
+     * 从redis中获取充电数据
+     * @param orderNo
+     * @return
+     */
+    private ChargingData getChargingDataFromRedis(String orderNo) {
+        //opsForValue 操作字符串类型
+        //ValueOperations<String,ChargingData> valueOperations = redisTemplate.opsForValue();
+        //定义key CHARGING_DATA_订单号
+        //String key = "CHARGING_DATA_"+ orderNo;
+        //get 通过key获取充电数据
+        //return valueOperations.get(orderNo);
+        log.debug("通过订单号查询从Redis查询充电数据,订单号:{}",orderNo);
+        ChargingData chargingData = chargingDataRepository.getChargingDataByOrderId(orderNo);
+        log.debug("通过订单号查询从Redis查询充电数据,订单号:{},充电数据:{}",orderNo,chargingData);
+        return chargingData;
+    }
+
+    /**
+     * 保存充电数据到redis中
+     * @param orderNo
+     * @param chargingData
+     */
+    private void saveChargingDataToRedis(String orderNo, ChargingData chargingData) {
+        //ValueOperations<String,ChargingData> valueOperations = redisTemplate.opsForValue();
+        //String key = "CHARGING_DATA_"+ orderNo;
+        //保存数据 set 方法
+        //valueOperations.set(key,chargingData);
+        log.debug("保存充电数据到redis中,订单号:{},充电数据:{}",orderNo,chargingData);
+        chargingDataRepository.saveChargingData(orderNo,chargingData);
+        log.debug("保存充电数据到redis成功,订单号:{},充电数据:{}",orderNo,chargingData);
+    }
+
+    /**
+     * 保存充电数据到map中
+     * @param orderNo
+     * @param chargingData
+     */
+    private void saveChargingDataToLocalMap(String orderNo, ChargingData chargingData) {
+        localChargingDataMap.put(orderNo,chargingData);
+    }
+
     /**
      * 通过订单号获取充电数据
      * @param chargingProcessParam
@@ -36,7 +105,12 @@ public class CostServiceImpl implements CostService {
     private  ChargingData getChargingData(ChargingProcessParam chargingProcessParam,BigDecimal powerFee){
         //通过订单号从map中获取对应的充电数据
         String orderNo = chargingProcessParam.getOrderNo();
-        ChargingData chargingData = localChargingDataMap.get(orderNo);
+        //直接使用map get方法获取数据
+        //ChargingData chargingData = localChargingDataMap.get(orderNo);
+        //使用封装的方法 getChargingDataFromLocalMap 从本地map中获取充电数据
+        //ChargingData chargingData = getChargingDataFromLocalMap(orderNo);
+        //使用封装的方法 getChargingDataFromRedis 从redis中获取充电数据
+        ChargingData chargingData = getChargingDataFromRedis(orderNo);
         if (chargingData == null) {
             //通过订单号从map中获取对应的充电数据 如果充电数据为空 表示当前订单号 第一次同步充电数据
             //初始化充电数据
@@ -58,7 +132,14 @@ public class CostServiceImpl implements CostService {
             BigDecimal currentCost = calculateCost(chargingCapacity, powerFee);
             //记录 总花费
             chargingData.setTotalCost(currentCost);
-            localChargingDataMap.put(orderNo,chargingData);
+
+            //直接使用map put方法保存数据
+            //localChargingDataMap.put(orderNo,chargingData);
+            //使用封装的方法 saveChargingDataToLocalMap 保存充电数据到map中
+            //saveChargingDataToLocalMap(orderNo,chargingData);
+            //使用封装的方法 saveChargingDataToRedis 充电数据到redis中
+            saveChargingDataToRedis(orderNo,chargingData);
+
             return chargingData;
         }else {
             //获取充电数据 不是第一次同步充电数据
@@ -93,11 +174,16 @@ public class CostServiceImpl implements CostService {
             //计算总花费 上次的花费 + 本次的花费
             BigDecimal totalCost = lastCost.add(currentCost);
             chargingData.setTotalCost(totalCost);
-            //保存充电数据到map
-            localChargingDataMap.put(orderNo,chargingData);
+            //直接使用map put方法保存数据
+            //localChargingDataMap.put(orderNo,chargingData);
+            //使用封装的方法 saveChargingDataToLocalMap 保存充电数据到map中
+            //saveChargingDataToLocalMap(orderNo,chargingData);
+            //使用封装的方法 saveChargingDataToRedis 充电数据到redis中
+            saveChargingDataToRedis(orderNo,chargingData);
             return chargingData;
         }
     }
+
 
 
 
@@ -123,6 +209,10 @@ public class CostServiceImpl implements CostService {
             ChargingData chargingData = getChargingData(chargingProcessParam, powerFee);
             log.debug("获取充电数据，入参:{},当前计价规则的每度电的价格:{},出参:{}",chargingProcessParam,powerFee,chargingData);
 
+            //构建返回结果
+            ChargingProcessVO chargingProcessVO = buildChargingProcessVO(chargingData);
+            log.debug("CostService计算价格-出参:{}",chargingProcessVO);
+            return chargingProcessVO;
             //log.debug("计算价格 当前设备同步的充电度数:{},当前计价规则的电费:{}",currentChargingCapacity,powerFee);
             //计算价格 充电度数 * 每度电价格
             //BigDecimal bigDecimal = calculateCost(currentChargingCapacity, powerFee);
@@ -132,10 +222,29 @@ public class CostServiceImpl implements CostService {
             log.debug("通过当前时间:{},充电站id:{},枪类型:{} 没有计价规则！！！系统告警 没有计价规则，无法计算用户的花费",currentHour,stationId,gunType);
             return null;
         }
+    }
+
+    /**
+     * 通过chargingData 创建 接口出参  ChargingProcessVO
+     * @param chargingData
+     * @return
+     */
+
+    private ChargingProcessVO buildChargingProcessVO(ChargingData chargingData) {
+        //定义接口出参对象 ChargingProcessVO
         ChargingProcessVO chargingProcessVO = new ChargingProcessVO();
-        chargingProcessVO.setOrderNo(chargingProcessParam.getOrderNo());
-        //todo 思考如何计算价格
-        log.debug("CostService计算价格-出参:{}",chargingProcessVO);
+        //设置订单号
+        chargingProcessVO.setOrderNo(chargingData.getOrderNo());
+        //设置总花费
+        chargingProcessVO.setTotalCost(chargingData.getTotalCost());
+        //设置总充电度数
+        chargingProcessVO.setTotalCapacity(chargingData.getTotalChargingCapacity());
+        //设置总充电时间
+        //获取当前时间
+        Long currentTime = System.currentTimeMillis();
+        //获取充电开始时间 当前时间 - 第一次同步的时间 = 已经充电的时间 总充电时间
+        Long totalChargingTime = currentTime - chargingData.getChargingStartTime();
+        chargingProcessVO.setTotalTime(totalChargingTime);
         return chargingProcessVO;
     }
 
