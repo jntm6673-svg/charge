@@ -3,6 +3,7 @@ package cn.tedu.charging.cost.service.impl;
 import cn.tedu.charging.common.pojo.param.ChargingProcessParam;
 import cn.tedu.charging.common.pojo.vo.ChargingProcessVO;
 import cn.tedu.charging.cost.dao.repository.ChargingDataRepository;
+import cn.tedu.charging.cost.dao.repository.CostRuleCacheRepository;
 import cn.tedu.charging.cost.dao.repository.CostRuleRepository;
 import cn.tedu.charging.cost.pojo.ChargingData;
 import cn.tedu.charging.cost.pojo.po.CostRulePO;
@@ -261,20 +262,72 @@ public class CostServiceImpl implements CostService {
     }
 
 
+    /**
+     * 通过 充电站id 查询计价规则列表
+     *
+     *   * 数据库 和 Redis配合的逻辑 CacheAside 旁路缓存
+     *   * 1 获取Redis缓存
+     *   * 2 如果Redis缓存有数据，则返回Redis缓存数据
+     *   * 3 如果Redis缓存没有数据，则从数据库中获取数据
+     *   * 4 如果数据库有数据，保存数据到Redis 缓存中，返回数据库中的数据
+     *   * 5 如果数据库没有数据 则返回null
+     * @param stationId
+     * @return
+     */
+    private List<CostRulePO> getCostRuleByStationId(Integer stationId) {
+        //1 通过场站id 从Redis查询 计价规则列表
+        List<CostRulePO> redisCostRulePOList = costRuleCacheRepository.getCostRuleListByStationId(stationId);
+        //2 判断 Redis 是否有数据
+        if (redisCostRulePOList != null) {
+            //2.1 Redis 有数据 返回
+            return redisCostRulePOList;
+        }else {
+            //2.2 Redis 没有数据
+            //2.3 通过 场站id 从数据库查询 计价规则列表
+            List<CostRulePO> costRulePOList = costRuleRepository.getCostRuleListByStationId(stationId);
+            //2.4  判断 数据库 是否有数据
+            if (costRulePOList != null) {
+                //2.5 数据库 有数据
+                //2.6 保存数据库中的数据到 Redis 中
+                costRuleCacheRepository.saveCostRule(stationId,costRulePOList);
+                return costRulePOList;
+            }
+        }
+        return null;
+    }
+
+
+    /**
+     * 操作数据库的仓储层
+     */
     @Autowired
     private CostRuleRepository costRuleRepository;
 
     /**
+     * 操作缓存Redis的仓储层
+     */
+    @Autowired
+    private CostRuleCacheRepository costRuleCacheRepository;
+
+    /**
      * 通过当前时间和充电站id匹配一个计价规则
+     * 1 从数据库查询 场站id 对应的所有计价规则 然后通过 代码 匹配
+     *      where station_id = ?
+     * 2 从数据库 直接查询 匹配的计价规则 不推荐  数据库查询 比较慢
+     *      where station_id = ? and start_time <= ? and end_time > ? and gun_type = ?
+     * 3 推荐 从缓存 场站id 对应的所有计价规则 然后通过 代码 匹配 够用 一个站 不会有太多条 计价规则
+     *      get COST_RULE_5   key  COST_RULE_站id
+     * 4 从缓存 直接查询 匹配的计价规则  不好实现  Redis 简单粗暴 不要条件的查询 要精确定位 条件就加到key上
+     *     get COST_RULE_    key COST_RULE_站id_枪类型_时间 ？
+     *     COST_RULE_站id_枪类型  COST_RULE_站id_快 COST_RULE_站id_慢  放的具体的数据 然后通过代码匹配
+     *
      * @param stationId
      * @param currentHour
      * @param gunType
      * @return
      */
     private CostRulePO getMatchCostRule(Integer stationId, Integer currentHour, Integer gunType) {
-        log.debug("通过场站id:{}查询计价规则列表",stationId);
-        List<CostRulePO> costRulePOList = costRuleRepository.getCostRuleListByStationId(stationId);
-        log.debug("通过场站id:{}查询计价规则列表:{}",stationId,costRulePOList);
+        List<CostRulePO> costRulePOList = getCostRuleByStationId(stationId);
         //遍历列表 匹配到一个计价规则
         for (CostRulePO costRulePO : costRulePOList) {
             //获取开始时间
