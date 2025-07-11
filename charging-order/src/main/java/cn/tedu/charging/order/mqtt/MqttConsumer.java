@@ -11,6 +11,7 @@ import cn.tedu.charging.order.feign.DeviceFeignClient;
 import cn.tedu.charging.order.pojo.dto.ChargingProcessDto;
 import cn.tedu.charging.order.pojo.dto.ChargingResultDto;
 import cn.tedu.charging.order.pojo.po.ChargingFailPO;
+import cn.tedu.charging.order.pojo.po.ChargingProcessPO;
 import cn.tedu.charging.order.pojo.po.ChargingSuccessPO;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.paho.client.mqttv3.*;
@@ -122,17 +123,79 @@ public class MqttConsumer implements MqttCallbackExtended {
         ChargingProcessDto chargingProcessDto = JsonUtils.fromJson(message.toString(), ChargingProcessDto.class);
         log.debug("消息到达订单服务,转化为充电进度对象:{}",chargingProcessDto);
         if (chargingProcessDto != null) {
-            //调用计价服务计算价格
+            //todo 思考计算价格后 后续的业务逻辑
+            //1 调用计价服务计算价格
             log.debug("调用计价服务计算价格入参:{}",chargingProcessDto);
             ChargingProcessVO chargingProcessVO = calculateCost(chargingProcessDto);
             log.debug("调用计价服务计算价格入参:{}-出参:{}",chargingProcessDto,chargingProcessVO);
-            //todo 思考计算价格后 后续的业务逻辑
+            //2 推送充电数据给用户
             Integer userId = chargingProcessDto.getUserId();
             log.debug("推送充电数据:{} 给用户:{}",chargingProcessVO,userId);
             sendChargingProcess2User(chargingProcessDto.getUserId(),chargingProcessVO);
             log.debug("推送充电数据:{} 给用户:{} 完成",chargingProcessVO,userId);
+            //3 保存充电进度到数据库
+            log.debug("保存充电进度:{}，价格数据:{}到ES",chargingProcessDto,chargingProcessVO);
+            saveChargingProcess(chargingProcessDto,chargingProcessVO);
+            log.debug("保存充电进度:{}，价格数据:{}到ES完成",chargingProcessDto,chargingProcessVO);
+
+            //4 判断设备温度
+            // 正常 小于30  继续充电
+            // 告警 大于30 小于 50 给用户推送消息，温度过高是否继续充电 让用户选择是否继续;
+            // 异常 大于 50度 直接停止充电 给用户推送消息，温度过高设备异常，已经停止充电，不让用户选择，强制停止;
+
+            //5 判断用户余额
+            // 采用的方案 <<先充值后充电的业务规则>>
+            //为了避免 用户充了10块钱 充电花了50块钱
+            //为了避免 用户余额不足
+            //每次 设备同步充电进度的时候，计算完本次花费，都去判断 用户余额 是否大于 本次花费，如果大于 继续充，如果小于等于 停止充电
+            //给用户发送通知 余额不足 请充值 引导用户到支付页面充值
+
+            //6 判断是否充满
+            // 如果没满 继续充
+            // 如果满了 设备已经自动停止充了
+            // 修改订单状态为 充电完成
+            // 修改枪的状态为 空闲 可选
+            // 扣除用户的余额 更新用户余额 减去本次充电的花费  保证 订单状态修改充电完成 和 扣除用户余额 全部成功，全部失败 分布式事务的场景
+            // 给用户推送消息，充电完成，推送账单
+            // 给用户发送优惠券
+
         }
     }
+
+    /**
+     * 保存充电进度
+     * @param chargingProcessDto
+     * @param chargingProcessVO
+     * 类似 普通订单的订单详情 完整的记录
+     * 充电订单 记录 从开始充电到充电完成 完整的过程 包括 充电进度 每次的花费 ...
+     *
+     * 保存数据到哪？
+     * 数据库
+     * MySql 关系型数据库 事务支持较好 性能相对差
+     * Redis 内存数据库 高性能 分布式
+     * ElasticSearch  适合搜索 分布式
+     * MongoDB 文档型数据库 分布式
+     *
+     * 充电订单 记录 应该存到 哪个库？
+     * 充电进度数据 很多
+     *
+     *
+     *
+     */
+    private void saveChargingProcess(ChargingProcessDto chargingProcessDto, ChargingProcessVO chargingProcessVO) {
+        ChargingProcessPO chargingProcessPO = new ChargingProcessPO();
+        //时间戳做 id 设备同步数据的时间 作为id
+        chargingProcessPO.setId(System.currentTimeMillis());
+        //把设备同步的充电进度的数据 复制到 chargingProcessPO
+        BeanUtils.copyProperties(chargingProcessDto,chargingProcessPO);
+        // 把 计算价格的结果 复制到 chargingProcessPO
+        BeanUtils.copyProperties(chargingProcessVO,chargingProcessPO);
+        log.debug("保存充电进度:{}",chargingProcessPO);
+        mqttContext.getChargingProcessESRepository().save(chargingProcessPO);
+        log.debug("保存充电进度完成:{}",chargingProcessPO);
+    }
+
+
 
     /**
      * 订单服务 接收到 设备给订单服务发送的充电进度
