@@ -127,7 +127,24 @@ public class MqttConsumer implements MqttCallbackExtended {
             ChargingProcessVO chargingProcessVO = calculateCost(chargingProcessDto);
             log.debug("调用计价服务计算价格入参:{}-出参:{}",chargingProcessDto,chargingProcessVO);
             //todo 思考计算价格后 后续的业务逻辑
+            Integer userId = chargingProcessDto.getUserId();
+            log.debug("推送充电数据:{} 给用户:{}",chargingProcessVO,userId);
+            sendChargingProcess2User(chargingProcessDto.getUserId(),chargingProcessVO);
+            log.debug("推送充电数据:{} 给用户:{} 完成",chargingProcessVO,userId);
         }
+    }
+
+    /**
+     * 订单服务 接收到 设备给订单服务发送的充电进度
+     * 订单计算调用计价服务计算价格
+     * 订单 主动 推送 充电进度给用户   （websocket）
+     * 推送充电数据给用户
+     */
+    private void sendChargingProcess2User(Integer userId, ChargingProcessVO chargingProcessVO) {
+        //通过 JsonUtils 把 chargingProcessVO 转换成json字符串
+        String message = JsonUtils.toJson(chargingProcessVO);
+        //通过 websocket 推送 充电进度给用户
+        mqttContext.getWebSocketServer().sendMessage(userId,message);
     }
 
     /**

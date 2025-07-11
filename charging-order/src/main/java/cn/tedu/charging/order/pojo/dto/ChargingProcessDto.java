@@ -17,6 +17,11 @@ public class ChargingProcessDto {
     String orderNo;
 
     /**
+     * 站id
+     */
+    Integer stationId;
+
+    /**
      * 桩id
      */
     Integer pileId;
@@ -30,5 +35,15 @@ public class ChargingProcessDto {
      * 充电进度
      */
     Float chargingCapacity;
+
+    /**
+     * 枪类型
+     */
+    Integer gunType;
+
+    /*
+     *  用户id
+     */
+    Integer userId;
 
 }
