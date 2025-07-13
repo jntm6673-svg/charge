@@ -13,6 +13,7 @@ import cn.tedu.charging.order.pojo.dto.ChargingResultDto;
 import cn.tedu.charging.order.pojo.po.ChargingFailPO;
 import cn.tedu.charging.order.pojo.po.ChargingProcessPO;
 import cn.tedu.charging.order.pojo.po.ChargingSuccessPO;
+import cn.tedu.charging.order.quartz.DeviceCheckJob;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.paho.client.mqttv3.*;
 import org.springframework.beans.BeanUtils;
@@ -247,6 +248,17 @@ public class MqttConsumer implements MqttCallbackExtended {
                 Integer row = mqttContext.getChargingBillRepository().saveSuccessOrder(chargingSuccessPO);
                 log.debug("保存成功订单记录:{},影响行数:{}",chargingSuccessPO,row);
                 log.debug("设备会定时的同步充电进度，直到充满");
+
+
+                String orderNo = chargingResultDto.getOrderNo();
+                log.debug("设备收到了订单发送的开始充电指令，设备返回了开始充电成功，创建定时任务，用来检查充电过程中的设备故障,订单号:{}",orderNo);
+                try {
+                    DeviceCheckJob deviceCheckJob = new DeviceCheckJob(orderNo);
+                } catch (Exception e) {
+                    log.error("创建设备检查任务失败,订单号:{}",orderNo);
+                }
+                log.debug("创建定时任务成功，用来检查充电过程中的设备故障,订单号:{}",orderNo);
+
             }else if (MqttConstants.CHARGING_RESULT_FAIL.equals(result)) {
                 log.debug("订单服务接收到设备《开始充电失败》响应");
 
