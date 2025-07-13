@@ -11,4 +11,6 @@ public interface ChargingBillRepository {
     ChargingSuccessPO getSuccessOrderByOrderId(String orderNo);
 
     ChargingFailPO getFailOrderByOrderId(String orderNo);
+
+    Integer updateOrderStatusFromChargingToExceptionEnd(String orderNo);
 }

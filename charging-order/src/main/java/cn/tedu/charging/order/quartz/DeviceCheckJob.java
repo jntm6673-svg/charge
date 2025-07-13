@@ -51,7 +51,7 @@ public class DeviceCheckJob implements Job {
         //创建任务详情 同时 usingJobData 传入订单号
         JobDetail jobDetail = JobBuilder.newJob(DeviceCheckJob.class)
                 .withIdentity("deviceCheckJob", "deviceCheckJobGroup")
-                .usingJobData("orderNo", orderNo)
+                .usingJobData("orderNo", orderNo)//创建任务的时候传入订单号
                 .build();
 
         //调度器 把任务和触发器进行绑定
@@ -64,9 +64,11 @@ public class DeviceCheckJob implements Job {
 
     /**
      * Quartz 调度器 任务执行 调用这个方法
-     * 判断订单的状态
-     *      正常情况   在消息过期之前 订单已经完成 订单的状态是 充电完成
+     *  判断订单的状态
+     *
+     *      正常情况  在消息过期之前,任务执行之前 订单已经完成 订单的状态是 充电完成
      *      正常情况 下 无需处理
+     *
      *      异常情况 任务执行 订单应该完成，订单还没有完成，订单的状态时 充电中
      *      异常情况 修改订单的状态为 异常结束
      *      给用户发送通知 更换设备，表示歉意
@@ -79,22 +81,24 @@ public class DeviceCheckJob implements Job {
     @Override
     public void execute(JobExecutionContext context) throws JobExecutionException {
         log.debug("超时订单任务开始执行");
-        //String orderNo = context.getJobDetail().getJobDataMap().getString("orderNo");
+        String orderNo = context.getJobDetail().getJobDataMap().getString("orderNo");
         //没有在容器中的 DeviceCheckJob 想去使用容器中的 ChargingBillRepository
-        //ChargingBillRepository orderRepository = SpringContextUtils.getBean(ChargingBillRepository.class);
-        //超时订单 把充电中的修改为异常结束 只是判断的订单状态
-        //nteger row = orderRepository.updateOrderStatusFromChargingToExceptionEnd(orderNo);
+        // 去容器中获取 ChargingBillRepository.class 类型的  Bean对象
+        ChargingBillRepository orderRepository = SpringContextUtils.getBean(ChargingBillRepository.class);
+        //超时订单 把 充电中 的 修改 为 异常结束
+        // 只是判断的订单状态 如果是 充电中 说明 订单应该完成而没有完成 异常订单 充电过程中 设备故障
+        Integer row = orderRepository.updateOrderStatusFromChargingToExceptionEnd(orderNo);
         //判断 充电进度数据 todo 自己实现
-        //判断影响行数
-        //if (row == 0){
-        //    log.debug("影响行数为0，表示没有更新数据，表示订单正常结束，设备没有出现故障");
-        //}else {
-           /* log.debug("影响行数为1，表示更新了数据，表示订单异常结束，设备出现故障");
+        //判断影响行数 如果更新成功 表示 订单的状态是 充电中 成功的更新 为 异常结束 影响行数 1
+        if (row == 0){
+            log.debug("影响行数为0，表示没有更新数据，表示订单正常结束，设备没有出现故障");
+        }else {
+           log.debug("影响行数为1，表示更新了数据，表示订单异常结束，设备出现故障");
             log.debug("<<通知充电用户>> 更换设备");
             log.debug("<<通知充电用户>> 给用户发短信，表示歉意");
             log.debug("<<通知充电用户>> 给用户发短信，发送优惠券 营销系统，给用户心灵上的安慰");
             log.debug("<<通知设备管理员>> 检修设备");
-            log.debug("修改枪的状态为 故障");*/
-        //}
+            log.debug("修改枪的状态为 故障");
+        }
     }
 }

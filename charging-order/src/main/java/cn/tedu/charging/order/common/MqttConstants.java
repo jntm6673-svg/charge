@@ -40,4 +40,9 @@ public class MqttConstants {
      * 订单状态 充电中 1
      */
     public static final Integer ORDER_STATUS_CHARGING_PROCESS = 1 ;
+
+    /**
+     * 订单状态 异常结束 3
+     */
+    public static final Integer ORDER_STATUS_EXCEPTION_END = 3 ;
 }
