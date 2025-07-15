@@ -85,8 +85,10 @@ public class DeviceCheckJob implements Job {
         //没有在容器中的 DeviceCheckJob 想去使用容器中的 ChargingBillRepository
         // 去容器中获取 ChargingBillRepository.class 类型的  Bean对象
         ChargingBillRepository orderRepository = SpringContextUtils.getBean(ChargingBillRepository.class);
-        //超时订单 把 充电中 的 修改 为 异常结束
-        // 只是判断的订单状态 如果是 充电中 说明 订单应该完成而没有完成 异常订单 充电过程中 设备故障
+        // 超时订单 把订单状态  充电中 的 修改 为 异常结束
+        // 判断的订单状态
+        //      充电中 说明 订单应该完成而没有完成 异常订单 充电过程中 设备故障
+        //      充电完成 说明 订单已经完成 充电完成 无需处理
         Integer row = orderRepository.updateOrderStatusFromChargingToExceptionEnd(orderNo);
         //判断 充电进度数据 todo 自己实现
         //判断影响行数 如果更新成功 表示 订单的状态是 充电中 成功的更新 为 异常结束 影响行数 1

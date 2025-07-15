@@ -23,6 +23,7 @@
         <module>charging-order</module>
         <module>charging-device</module>
         <module>charging-cost</module>
+        <module>charging-gateway</module>
     </modules>
 
     <properties>
@@ -111,6 +112,11 @@
                 <groupId>org.eclipse.paho</groupId>
                 <artifactId>org.eclipse.paho.client.mqttv3</artifactId>
                 <version>${mqtt-version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-starter-gateway</artifactId>
+                <version>${cloud.version}</version>
             </dependency>
         </dependencies>
 

@@ -53,7 +53,7 @@ public class ChargingBillRepositoryImpl implements ChargingBillRepository {
      */
     @Override
     public Integer updateOrderStatusFromChargingToExceptionEnd(String orderNo) {
-        //update set bill_status = 3 where bill_id = orderNo and bill_status = 1
+        //update set bill_status = 异常结束 where bill_id = 订单号 and bill_status = 充电中
 
         //queryWrapper 更新的条件  where bill_id = orderNo and bill_status = 1
         QueryWrapper<ChargingSuccessPO> queryWrapper = new QueryWrapper<>();
