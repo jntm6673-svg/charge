@@ -15,5 +15,5 @@ public interface UserService {
      */
     UserDetailVO detail(Integer id);
 
-    Integer login(LoginParam loginParam);
+    Integer login(String code,String nickName);
 }

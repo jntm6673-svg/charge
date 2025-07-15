@@ -46,19 +46,6 @@ public class UserController {
         return jsonResult;
     }
 
-    /**
-     * 登录接口
-     * 通过 用户名 和 密码 登录 获取用户的id
-     * @RequestBody 请求体
-     */
-    @ApiOperation("登录接口")
-    @PostMapping("/login")
-    public JsonResult<Integer> login(@RequestBody LoginParam loginParam) {
-        log.debug("控制层-Controller 登录,入参:{}",loginParam);
-        Integer userId = userService.login(loginParam);
-        JsonResult jsonResult = JsonResult.ok(userId);
-        log.debug("控制层-Controller 登录,入参:{},出参:{}",loginParam,jsonResult);
-        return jsonResult;
-    }
+
 
 }

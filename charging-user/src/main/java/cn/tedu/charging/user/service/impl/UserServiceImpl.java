@@ -40,10 +40,10 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public Integer login(LoginParam loginParam) {
-        log.debug("业务层-Service 登录接口,入参:{}",loginParam);
+    public Integer login(String code,String nickName) {
+        log.debug("业务层-Service 登录接口,入参:code:{},昵称:{}",code,nickName);
         Integer userId =  666;
-        log.debug("业务层-Service 登录接口,入参:{},出参:{}",loginParam,666);
+        log.debug("业务层-Service 登录接口,入参:code:{},昵称:{},出参:{}",code,nickName,666);
         return userId;
     }
 
