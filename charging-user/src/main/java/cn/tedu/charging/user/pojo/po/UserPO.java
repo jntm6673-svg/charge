@@ -1,5 +1,7 @@
 package cn.tedu.charging.user.pojo.po;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.experimental.FieldDefaults;
@@ -24,7 +26,10 @@ public class UserPO {
 
     /**
      *  id
+     * 数据库ID自增
+     * 该类型请确保数据库设置了 ID自增 否则无效
      */
+    @TableId(type = IdType.AUTO)
     Integer id;
 
     /**
