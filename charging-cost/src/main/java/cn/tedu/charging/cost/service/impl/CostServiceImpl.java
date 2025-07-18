@@ -245,7 +245,14 @@ public class CostServiceImpl implements CostService {
         Long currentTime = System.currentTimeMillis();
         //获取充电开始时间 当前时间 - 第一次同步的时间 = 已经充电的时间 总充电时间
         Long totalChargingTime = currentTime - chargingData.getChargingStartTime();
-        chargingProcessVO.setTotalTime(totalChargingTime);
+        //chargingProcessVO.setTotalTime(totalChargingTime);
+        //设置小时
+        chargingProcessVO.setHours(0);
+        //设置分钟
+        chargingProcessVO.setMinutes(0);
+        //设置秒
+        chargingProcessVO.setSeconds(0);
+
         return chargingProcessVO;
     }
 

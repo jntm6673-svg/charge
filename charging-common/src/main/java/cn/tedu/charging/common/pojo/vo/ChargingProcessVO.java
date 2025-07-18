@@ -35,5 +35,20 @@ public class ChargingProcessVO {
     /**
      * 总时间
      */
-    Long totalTime;
+    //Long totalTime;
+
+    /**
+     * 小时
+     */
+    Integer hours;
+
+    /**
+     *  分钟
+     */
+    Integer minutes;
+
+    /**
+     * 秒
+     */
+    Integer seconds;
 }

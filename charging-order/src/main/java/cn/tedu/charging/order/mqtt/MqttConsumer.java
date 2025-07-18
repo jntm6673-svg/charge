@@ -10,6 +10,7 @@ import cn.tedu.charging.order.dao.mapper.ChargingSuccessMapper;
 import cn.tedu.charging.order.feign.DeviceFeignClient;
 import cn.tedu.charging.order.pojo.dto.ChargingProcessDto;
 import cn.tedu.charging.order.pojo.dto.ChargingResultDto;
+import cn.tedu.charging.order.pojo.dto.MessageDto;
 import cn.tedu.charging.order.pojo.po.ChargingFailPO;
 import cn.tedu.charging.order.pojo.po.ChargingProcessPO;
 import cn.tedu.charging.order.pojo.po.ChargingSuccessPO;
@@ -205,8 +206,14 @@ public class MqttConsumer implements MqttCallbackExtended {
      * 推送充电数据给用户
      */
     private void sendChargingProcess2User(Integer userId, ChargingProcessVO chargingProcessVO) {
-        //通过 JsonUtils 把 chargingProcessVO 转换成json字符串
-        String message = JsonUtils.toJson(chargingProcessVO);
+        //定义 消息对象
+        MessageDto<ChargingProcessVO> messageDto = new MessageDto<>();
+        //设置消息类型
+        messageDto.setState(3); //应该设置为常量 不要直接写数字
+        //封装数据
+        messageDto.setData(chargingProcessVO);
+        //通过 JsonUtils 把 messageDto 转换成json字符串
+        String message = JsonUtils.toJson(messageDto);
         //通过 websocket 推送 充电进度给用户
         mqttContext.getWebSocketServer().sendMessage(userId,message);
     }

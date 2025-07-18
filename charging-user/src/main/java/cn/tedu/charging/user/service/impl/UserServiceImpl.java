@@ -48,6 +48,19 @@ public class UserServiceImpl implements UserService {
     @Autowired
     private UserRepository userRepository;
 
+
+    /**
+     * 登录
+     * @param code
+     * @param nickName
+     * @return
+     *
+     * code 获取 openId
+     *
+     * 微信的唯一标识   用户服务的唯一标识
+     * openId        userId
+     *
+     */
     @Override
     public Integer login(String code,String nickName) {
         log.debug("通过 Code:{}  和微信开发者的信息(AppID AppSecret) 调用微信提供的接口获取openId",code);
@@ -92,7 +105,10 @@ public class UserServiceImpl implements UserService {
      *
      * AppId 微信开发者 在微信开发者中心申请唯一标识
      * AppSecret 微信开发者 在微信开发者中心申请的 AppSecret
+     *
      * OpenId 微信用户 在微信平台申请的 的唯一标识
+     *
+     * 只要你有微信的账号 你就在微信平台有一个唯一openId
      *
      *  微信提供的 https://api.weixin.qq.com/sns/jscode2session 接口
      *  可以通过 code  和 微信开发者的信息(AppID AppSecret) 调用微信提供的接口 获取 openId
