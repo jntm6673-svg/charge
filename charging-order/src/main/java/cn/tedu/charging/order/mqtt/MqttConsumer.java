@@ -193,6 +193,7 @@ public class MqttConsumer implements MqttCallbackExtended {
         // 把 计算价格的结果 复制到 chargingProcessPO
         BeanUtils.copyProperties(chargingProcessVO,chargingProcessPO);
         log.debug("保存充电进度:{}",chargingProcessPO);
+        //保存数据到ES
         mqttContext.getChargingProcessESRepository().save(chargingProcessPO);
         log.debug("保存充电进度完成:{}",chargingProcessPO);
     }

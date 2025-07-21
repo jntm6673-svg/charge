@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Calendar;
 import java.util.HashMap;
@@ -246,15 +247,33 @@ public class CostServiceImpl implements CostService {
         //获取充电开始时间 当前时间 - 第一次同步的时间 = 已经充电的时间 总充电时间
         Long totalChargingTime = currentTime - chargingData.getChargingStartTime();
         //chargingProcessVO.setTotalTime(totalChargingTime);
+
+
+
+        // 将时间戳转换为LocalDateTime对象
+        LocalDateTime startDateTime =
+                LocalDateTime.
+                        ofEpochSecond(chargingData.getChargingStartTime() / 1000, 0, java.time.ZoneOffset.UTC);
+        LocalDateTime endDateTime =
+                LocalDateTime.
+                        ofEpochSecond(currentTime / 1000, 0, java.time.ZoneOffset.UTC);
+        // 使用 Duration 计算两个时间点之间的时间间隔
+        Duration duration = Duration.between(startDateTime, endDateTime);
+        long seconds = duration.getSeconds();
+        long hour = seconds / 3600;//每小时3600秒
+        long minute = seconds % 3600 / 60; //每分钟60秒
+        long second = seconds % 60; //剩余秒
+
         //设置小时
-        chargingProcessVO.setHours(0);
+        chargingProcessVO.setHours(hour);
         //设置分钟
-        chargingProcessVO.setMinutes(0);
+        chargingProcessVO.setMinutes(minute);
         //设置秒
-        chargingProcessVO.setSeconds(0);
+        chargingProcessVO.setSeconds(second);
 
         return chargingProcessVO;
     }
+
 
 
     /**

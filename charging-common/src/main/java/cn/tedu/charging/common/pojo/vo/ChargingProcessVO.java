@@ -40,15 +40,15 @@ public class ChargingProcessVO {
     /**
      * 小时
      */
-    Integer hours;
+    Long hours;
 
     /**
      *  分钟
      */
-    Integer minutes;
+    Long minutes;
 
     /**
      * 秒
      */
-    Integer seconds;
+    Long seconds;
 }
