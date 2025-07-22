@@ -12,6 +12,9 @@ spring:
     port: 5672
     username: guest
     password: guest
+    listener:
+      simple:
+        acknowledge-mode: manual #默认是auto自动的 改为手动
 
   application:
     name: charging-order #服务名称
