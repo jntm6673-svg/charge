@@ -25,6 +25,10 @@ public class RedisConfiguration {
         //设置value的序列化器 JSON字符串的序列化器
         //所有通过RedisTemplate操作redis时，value都是json字符串
         redisTemplate.setValueSerializer(RedisSerializer.json());
+        // 设置hash key的序列化器
+        redisTemplate.setHashKeySerializer(RedisSerializer.string());
+        // 设置hash value的序列化器
+        redisTemplate.setHashValueSerializer(RedisSerializer.json());
         return redisTemplate;
     }
 }

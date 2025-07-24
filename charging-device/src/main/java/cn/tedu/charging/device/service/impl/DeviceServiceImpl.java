@@ -5,12 +5,14 @@ import cn.tedu.charging.device.dao.mapper.StationMapper;
 import cn.tedu.charging.device.pojo.po.StationPO;
 import cn.tedu.charging.device.pojo.vo.StationVO;
 import cn.tedu.charging.device.service.DeviceService;
+import com.alibaba.nacos.shaded.org.checkerframework.checker.units.qual.K;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.geo.*;
 import org.springframework.data.redis.connection.RedisGeoCommands;
 import org.springframework.data.redis.core.GeoOperations;
+import org.springframework.data.redis.core.HashOperations;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.stereotype.Service;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 设备业务实现类
@@ -37,6 +40,11 @@ public class DeviceServiceImpl implements DeviceService {
         GeoOperations geoOperations = redisTemplate.opsForGeo();
         //泛型 key String value StationPO
         ValueOperations<String, StationPO> valueOperations = redisTemplate.opsForValue();
+
+        //Redis Hash 类型 Map<String,Map<K,V>> Redis的类型描述的是 value 是Map
+        HashOperations hashOperations = redisTemplate.opsForHash();
+
+
         //通过用户的入参 经纬度 创建一个点
         Point point = new Point(longitude,latitude);
         //通过入参 距离 创建 Distance 单位 千米
@@ -56,10 +64,34 @@ public class DeviceServiceImpl implements DeviceService {
             String key = STATION_DETAIL_KEY + stationId;
             //GET 一个个取 multiGet 批量获取 List<V> multiGet(Collection<K> keys);
             StationPO stationPO = valueOperations.get(key);
+
+
+            String bigKey = STATION_DETAIL_HASH_KEY + stationPO.getId();
+            //Map<Key,Map<K,V>> entries 通过 Key 获取 Map<K,V>
+            Map entries = hashOperations.entries(bigKey);
+            //Map<Key,Map<K,V>>  get  通过 Key 和 K 取 V
+            Object stationNameByGet = hashOperations.get(bigKey, "stationName");
+            log.debug("stationNameByGet:{}",stationNameByGet);
+            Object stationName = entries.get("stationName");
+            Object stationCode = entries.get("stationCode");
+            Object stationLng = entries.get("stationLng");
+            Object stationLat = entries.get("stationLat");
+            Object id = entries.get("id");
+
+
             //创建一个vo对象
             StationVO stationVO = new StationVO();
+            //分别赋值给vo对象
+            stationVO.setId(Integer.parseInt(String.valueOf(id)));
+            stationVO.setStationName(String.valueOf(stationName));
+            stationVO.setStationCode(String.valueOf(stationCode));
+            stationVO.setStationLng(Double.valueOf(String.valueOf(stationLng)));
+            stationVO.setStationLat(Double.valueOf(String.valueOf(stationLat)));
+
+            //创建一个vo对象
+            //StationVO stationVO = new StationVO();
             //拷贝属性 stationPO 到 stationVO
-            BeanUtils.copyProperties(stationPO,stationVO);
+            //BeanUtils.copyProperties(stationPO,stationVO);
             //stationVO 添加到list中
             list.add(stationVO);
         }
@@ -95,6 +127,9 @@ public class DeviceServiceImpl implements DeviceService {
     //存储场站详情信息的Redis key
     private String STATION_DETAIL_KEY = "stations_detail_";
 
+    //存储场站详情信息的Redis key
+    private String STATION_DETAIL_HASH_KEY = "stations_detail_hash_";
+
     /**
      * 保存场站信息到Redis的GEO中
      * redisTemplate.opsForGeo() 操作GEO类型
@@ -104,7 +139,10 @@ public class DeviceServiceImpl implements DeviceService {
         //redisTemplate.opsForGeo() 操作GEO类型
         GeoOperations geoOperations = redisTemplate.opsForGeo();
         //泛型 key String value StationPO
+        //Redis String 类型 Map<String,value> Redis的类型描述的是 value 是String
         ValueOperations<String, StationPO> valueOperations = redisTemplate.opsForValue();
+        //Redis Hash 类型 Map<String,Map<K,V>> Redis的类型描述的是 value 是Map
+        HashOperations hashOperations = redisTemplate.opsForHash();
         //for (StationPO allStation : allStations) {}
         //循环遍历所有场站信息
         allStations.forEach(stationPO -> {
@@ -127,6 +165,22 @@ public class DeviceServiceImpl implements DeviceService {
             //valueOperations.set 保存 key 和 value到redis
             //multiSet 批量保存 multiSet void multiSet(Map<? extends K, ? extends V> map);
             valueOperations.set(key, stationPO);
+
+            //通过Hash存
+            //Map<Key,Map<K,V>>  Key 大key   K 小key HashKey V 具体的值
+            //定义的是  Key
+            String bigKey = STATION_DETAIL_HASH_KEY + stationPO.getId();
+            //定义的是 Map<K,V>
+            Map<String,Object> map = new HashMap<>();
+            //一个 stationPO 按照 属性 拆开了
+            map.put("id",stationPO.getId());
+            map.put("stationName",stationPO.getStationName());
+            map.put("stationCode",stationPO.getStationCode());
+            map.put("stationLat",stationPO.getStationLat());
+            map.put("stationLng",stationPO.getStationLng());
+            //hashOperations.putAll 批量保存
+            //Map<K,V> 放到  Map<Key,Map<K,V>>
+            hashOperations.putAll(bigKey, map);
         });
     }
 
