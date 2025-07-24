@@ -44,6 +44,9 @@ public class DeviceServiceImpl implements DeviceService {
         //Redis Hash 类型 Map<String,Map<K,V>> Redis的类型描述的是 value 是Map
         HashOperations hashOperations = redisTemplate.opsForHash();
 
+        //Redis Hash 类型 Map<String,Map<K,V>> Redis的类型描述的是 value 是Map
+        HashOperations<String,String,StationPO> shareHashOperations = redisTemplate.opsForHash();
+
 
         //通过用户的入参 经纬度 创建一个点
         Point point = new Point(longitude,latitude);
@@ -71,6 +74,11 @@ public class DeviceServiceImpl implements DeviceService {
             Map entries = hashOperations.entries(bigKey);
             //Map<Key,Map<K,V>>  get  通过 Key 和 K 取 V
             Object stationNameByGet = hashOperations.get(bigKey, "stationName");
+            //Map<Key,Map<K,V>> put  通过 Key 和 K 更新 V  局部更新
+            //hashOperations.put(bigKey, "stationName", stationPO.getStationName());
+            //Map<Key,Map<K,V>> put  通过 Key 和 K 增加 V  局部更新
+            //hashOperations.increment(bigKey, "gunCount", 1);
+
             log.debug("stationNameByGet:{}",stationNameByGet);
             Object stationName = entries.get("stationName");
             Object stationCode = entries.get("stationCode");
@@ -88,6 +96,10 @@ public class DeviceServiceImpl implements DeviceService {
             stationVO.setStationLng(Double.valueOf(String.valueOf(stationLng)));
             stationVO.setStationLat(Double.valueOf(String.valueOf(stationLat)));
 
+
+            //共享hash
+            StationPO shareStationPO = shareHashOperations.get(STATION_DETAIL_HASH_SHARE_KEY, String.valueOf(stationId));
+            log.debug("从共享的Hash获取场站基本信息 id:{},基本信息:{}",id,shareStationPO);
             //创建一个vo对象
             //StationVO stationVO = new StationVO();
             //拷贝属性 stationPO 到 stationVO
@@ -130,6 +142,10 @@ public class DeviceServiceImpl implements DeviceService {
     //存储场站详情信息的Redis key
     private String STATION_DETAIL_HASH_KEY = "stations_detail_hash_";
 
+
+    //存储场站详情信息的Redis key
+    private String STATION_DETAIL_HASH_SHARE_KEY = "stations_detail_hash_share";
+
     /**
      * 保存场站信息到Redis的GEO中
      * redisTemplate.opsForGeo() 操作GEO类型
@@ -145,6 +161,9 @@ public class DeviceServiceImpl implements DeviceService {
         HashOperations hashOperations = redisTemplate.opsForHash();
         //for (StationPO allStation : allStations) {}
         //循环遍历所有场站信息
+        //定义的是 Map<K,V> Key id value  StationPO
+        Map<String,StationPO> shareMap = new HashMap<>();
+
         allStations.forEach(stationPO -> {
             Double stationLng = stationPO.getStationLng();
             Double stationLat = stationPO.getStationLat();
@@ -166,7 +185,7 @@ public class DeviceServiceImpl implements DeviceService {
             //multiSet 批量保存 multiSet void multiSet(Map<? extends K, ? extends V> map);
             valueOperations.set(key, stationPO);
 
-            //通过Hash存
+            //通过Hash存 独享 一个站一个Hash
             //Map<Key,Map<K,V>>  Key 大key   K 小key HashKey V 具体的值
             //定义的是  Key
             String bigKey = STATION_DETAIL_HASH_KEY + stationPO.getId();
@@ -181,7 +200,22 @@ public class DeviceServiceImpl implements DeviceService {
             //hashOperations.putAll 批量保存
             //Map<K,V> 放到  Map<Key,Map<K,V>>
             hashOperations.putAll(bigKey, map);
+
+
+
+
+
+            //每个站
+            shareMap.put(String.valueOf(stationPO.getId()),stationPO);
+
         });
+        //通过Hash存 共享 所有站一个Hash
+        //Map<Key,Map<K,V>>  Key 大key   K 小key HashKey V 具体的值
+        //定义的是 Key
+        String shareBigKey = STATION_DETAIL_HASH_SHARE_KEY;
+        //hashOperations.putAll 批量保存
+        //Map<K,V> 放到  Map<Key,Map<K,V>>
+        hashOperations.putAll(shareBigKey, shareMap);
     }
 
 
