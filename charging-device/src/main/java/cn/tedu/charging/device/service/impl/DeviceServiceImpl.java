@@ -32,6 +32,26 @@ public class DeviceServiceImpl implements DeviceService {
 
     /**
      * 查询附近充电站
+     *
+     * redisTemplate.opsForGeo() 操作GEO类型 用来存储位置和位置的计算
+     * Redis 常用的 5个数据类型 ： String、List、Set、ZSet、Hash
+     * redisTemplate.opsForHash() 操作HASH类型  存储场站信息 共享 所有的站一个Hash 独享一个站一个hash
+     * redisTemplate.opsForValue() 操作字符串类型  存储场站信息 独享 一个站一个值
+     * redisTemplate.opsForZSet() 操作ZSET类型 不重复 能排序 各种的排行榜 销量排行榜 粉丝排行榜 热点排行榜
+     * redisTemplate.opsForSet() 操作SET类型 不重复  [1,2,3,4]
+     * redisTemplate.opsForList() 操作LIST类型  [0,3,2,4]
+     *      简单的消息队列
+     *          一边放 另一边取
+     *          左放数据 --> [0] --> 右取数据
+     *          左取数据 <-- [0] <-- 右放数据
+     *      简单的栈
+     *          一边放 同一边取
+     *             左放数据 -->[0]
+     *             左取数据 <--[0]
+     *             [0] <--右放数据
+     *             [0] -->右取数据
+     *
+     *
      * @return
      */
     @Override
@@ -40,6 +60,12 @@ public class DeviceServiceImpl implements DeviceService {
         GeoOperations geoOperations = redisTemplate.opsForGeo();
         //泛型 key String value StationPO
         ValueOperations<String, StationPO> valueOperations = redisTemplate.opsForValue();
+
+
+
+
+
+
 
         //Redis Hash 类型 Map<String,Map<K,V>> Redis的类型描述的是 value 是Map
         HashOperations hashOperations = redisTemplate.opsForHash();
@@ -78,6 +104,11 @@ public class DeviceServiceImpl implements DeviceService {
             //hashOperations.put(bigKey, "stationName", stationPO.getStationName());
             //Map<Key,Map<K,V>> put  通过 Key 和 K 增加 V  局部更新
             //hashOperations.increment(bigKey, "gunCount", 1);
+            //field
+
+            //HSET key field value [field value ...]
+            // CommandType.HSET
+            hashOperations.put(bigKey, "stationName", stationPO.getStationName());
 
             log.debug("stationNameByGet:{}",stationNameByGet);
             Object stationName = entries.get("stationName");
@@ -186,7 +217,7 @@ public class DeviceServiceImpl implements DeviceService {
             valueOperations.set(key, stationPO);
 
             //通过Hash存 独享 一个站一个Hash
-            //Map<Key,Map<K,V>>  Key 大key   K 小key HashKey V 具体的值
+            //Map<Key,Map<K,V>>  Key 大key   K 小key field HashKey V 具体的值
             //定义的是  Key
             String bigKey = STATION_DETAIL_HASH_KEY + stationPO.getId();
             //定义的是 Map<K,V>
